@@ -1,0 +1,138 @@
+import type { ReactNode } from 'react';
+import {
+  Platform,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputProps,
+  View,
+  type ViewStyle,
+} from 'react-native';
+
+import { FontFamily, Palette } from '@/constants/theme';
+
+export function FieldLabel({ children }: { children: string }) {
+  return (
+    <Text style={styles.label} numberOfLines={1}>
+      {children}
+    </Text>
+  );
+}
+
+type TextInputFieldProps = Omit<TextInputProps, 'style'> & {
+  label: string;
+  leading?: ReactNode;
+  containerStyle?: StyleProp<ViewStyle>;
+};
+
+export function TextInputField({
+  label,
+  leading,
+  containerStyle,
+  ...inputProps
+}: TextInputFieldProps) {
+  return (
+    <View style={[styles.group, containerStyle]}>
+      <FieldLabel>{label}</FieldLabel>
+      <View style={styles.inputBox}>
+        {leading}
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={Palette.textMuted}
+          selectionColor={Palette.textPrimary}
+          style={[styles.textInput, Platform.OS === 'web' && styles.webTextInput]}
+          {...inputProps}
+        />
+      </View>
+    </View>
+  );
+}
+
+type SelectFieldProps = {
+  label: string;
+  value: string;
+  onPress: () => void;
+  leading?: ReactNode;
+  showTrailing?: boolean;
+  trailingText?: string;
+  containerStyle?: StyleProp<ViewStyle>;
+};
+
+export function SelectField({
+  label,
+  value,
+  onPress,
+  leading,
+  showTrailing = true,
+  trailingText = '▾',
+  containerStyle,
+}: SelectFieldProps) {
+  return (
+    <View style={[styles.group, containerStyle]}>
+      <FieldLabel>{label}</FieldLabel>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${value}`}
+        style={({ pressed }) => [styles.inputBox, pressed && styles.pressed]}>
+        {leading}
+        <Text style={styles.valueText} numberOfLines={1}>
+          {value}
+        </Text>
+        {showTrailing && <Text style={styles.trailing}>{trailingText}</Text>}
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  group: {
+    gap: 6,
+  },
+  label: {
+    fontFamily: FontFamily.body,
+    fontSize: 12,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    color: Palette.textMuted,
+  },
+  inputBox: {
+    height: 56,
+    backgroundColor: Palette.bgSurface,
+    borderWidth: 2,
+    borderColor: Palette.borderInput,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  textInput: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: FontFamily.bodySemiBold,
+    fontSize: 17,
+    color: Palette.textPrimary,
+    paddingVertical: 0,
+  },
+  webTextInput: {
+    outlineWidth: 0,
+  },
+  valueText: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: FontFamily.bodySemiBold,
+    fontSize: 17,
+    color: Palette.textPrimary,
+  },
+  trailing: {
+    fontFamily: FontFamily.bodySemiBold,
+    fontSize: 17,
+    color: Palette.textMuted,
+  },
+});
