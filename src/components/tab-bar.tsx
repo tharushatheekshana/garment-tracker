@@ -12,8 +12,16 @@ const TABS = [
   { label: 'Profile', icon: require('@/assets/images/dispatch/tab-profile.svg') },
 ];
 
-// shortcut: only Home is a real route; other tabs and Scan are inert until those screens exist.
-export function TabBar({ active = 'Home' }: { active?: string }) {
+// shortcut: only Home and Scan are wired until Shipments/Alerts/Profile screens exist.
+export function TabBar({
+  active = 'Home',
+  onScanPress,
+  onHomePress,
+}: {
+  active?: string;
+  onScanPress?: () => void;
+  onHomePress?: () => void;
+}) {
   const { bottom } = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(bottom, 22) }]}>
@@ -21,6 +29,7 @@ export function TabBar({ active = 'Home' }: { active?: string }) {
         tab ? (
           <Pressable
             key={tab.label}
+            onPress={tab.label === 'Home' ? onHomePress : undefined}
             style={styles.item}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab.label === active }}>
@@ -30,7 +39,11 @@ export function TabBar({ active = 'Home' }: { active?: string }) {
           </Pressable>
         ) : (
           <View key="scan" style={styles.item}>
-            <Pressable style={styles.scan} accessibilityRole="button" accessibilityLabel="Scan">
+            <Pressable
+              onPress={onScanPress}
+              style={({ pressed }) => [styles.scan, pressed && { opacity: 0.88 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Scan">
               <Image source={require('@/assets/images/dispatch/tab-scan.svg')} style={styles.scanIcon} />
             </Pressable>
           </View>

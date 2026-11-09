@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -41,11 +42,19 @@ export default function DispatchHomeScreen() {
 
           <View style={styles.chips}>
             <StatusChip label="Online" status="success" dot />
-            <StatusChip label="Role: Dispatch" status="neutral" />
+            <Pressable
+              onPress={() => router.push('/gate')}
+              accessibilityRole="button"
+              accessibilityLabel="Switch to Gate Security Officer view">
+              <StatusChip label="Role: Dispatch" status="neutral" />
+            </Pressable>
           </View>
 
           <View style={styles.body}>
-            <Pressable style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+            <Pressable
+              onPress={() => router.push('/new-dispatch')}
+              style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button">
               <View style={styles.ctaIconBox}>
                 <Image source={require('@/assets/images/dispatch/scan.svg')} style={styles.ctaIcon} />
               </View>
@@ -79,7 +88,7 @@ export default function DispatchHomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-      <TabBar active="Home" />
+      <TabBar active="Home" onScanPress={() => router.push('/gate/scanner')} />
     </View>
   );
 }
