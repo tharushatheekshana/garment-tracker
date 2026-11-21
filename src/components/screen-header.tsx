@@ -1,0 +1,89 @@
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { FontFamily, Palette } from '@/constants/theme';
+
+type ScreenHeaderProps = {
+  title: string;
+  subtitle: string;
+  subtitleWeight?: 'regular' | 'semibold';
+  onBack: () => void;
+};
+
+export function ScreenHeader({
+  title,
+  subtitle,
+  subtitleWeight = 'semibold',
+  onBack,
+}: ScreenHeaderProps) {
+  return (
+    <View style={styles.header}>
+      <Pressable
+        onPress={onBack}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
+        <Image source={require('@/assets/images/dispatch/back.svg')} style={styles.backIcon} />
+      </Pressable>
+      <View style={styles.headerText}>
+        <Text style={styles.heading} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text
+          style={[
+            styles.subheading,
+            subtitleWeight === 'regular' && styles.subheadingRegular,
+          ]}
+          numberOfLines={1}>
+          {subtitle}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 14,
+  },
+  backButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: Palette.bgSurface,
+    borderWidth: 1.6,
+    borderColor: Palette.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backIcon: {
+    width: 22,
+    height: 22,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  headerText: {
+    flex: 1,
+  },
+  heading: {
+    fontFamily: FontFamily.display,
+    fontSize: 24,
+    lineHeight: 28.8,
+    letterSpacing: 0.3,
+    color: Palette.textPrimary,
+  },
+  subheading: {
+    fontFamily: FontFamily.bodySemiBold,
+    fontSize: 13,
+    color: Palette.textMuted,
+  },
+  subheadingRegular: {
+    fontFamily: FontFamily.bodyRegular,
+  },
+});
