@@ -27,6 +27,13 @@ export default function QrScannerScreen() {
   };
 
   const handleSimulatedScan = () => {
+    if (mode === 'entry') {
+      router.push({
+        pathname: '/receiving/piece-count',
+        params: { id: DEFAULT_GATE_TRANSFER.id },
+      });
+      return;
+    }
     router.push({
       pathname: '/gate/exit-check',
       params: { id: DEFAULT_GATE_TRANSFER.id, mode },
