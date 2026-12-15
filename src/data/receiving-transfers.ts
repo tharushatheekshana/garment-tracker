@@ -13,8 +13,11 @@ export type ReceivingTransfer = {
   status: ChipStatus;
   statusLabel: string;
   statusDot?: boolean;
+  originPlant: string;
   vehicleReg: string;
   inTransitDuration: string;
+  transitTimeShort: string;
+  arrivedDefault: string;
   declaredPieces: number;
   initialCount: number;
 };
@@ -42,8 +45,11 @@ export const INCOMING_TRANSFERS: readonly ReceivingTransfer[] = [
     status: 'info',
     statusLabel: 'Arriving',
     statusDot: true,
+    originPlant: 'Sewing – Biyagama',
     vehicleReg: 'WP LB-4521',
     inTransitDuration: '1 h 45 min',
+    transitTimeShort: '1h 45m',
+    arrivedDefault: '11:26 · 28 Oct',
     declaredPieces: 1500,
     initialCount: 1480,
   },
@@ -52,8 +58,11 @@ export const INCOMING_TRANSFERS: readonly ReceivingTransfer[] = [
     subtitle: '← Sewing Biyagama · ETA 12:05 · 1,800 pcs',
     status: 'info',
     statusLabel: 'In transit',
-    vehicleReg: 'WP LH-2290',
-    inTransitDuration: '1 h 15 min',
+    originPlant: 'Sewing – Biyagama',
+    vehicleReg: 'CP-1184',
+    inTransitDuration: '1 h 21 min',
+    transitTimeShort: '1h 21m',
+    arrivedDefault: '12:01 · 28 Oct',
     declaredPieces: 1800,
     initialCount: 1800,
   },
@@ -62,24 +71,31 @@ export const INCOMING_TRANSFERS: readonly ReceivingTransfer[] = [
     subtitle: '← Sewing Biyagama · 1,500/1,500 · 09:20',
     status: 'success',
     statusLabel: 'Received',
+    originPlant: 'Sewing – Biyagama',
     vehicleReg: 'WP CAB-1123',
     inTransitDuration: '1 h 30 min',
+    transitTimeShort: '1h 30m',
+    arrivedDefault: '09:20 · 28 Oct',
     declaredPieces: 1500,
     initialCount: 1500,
   },
 ];
 
 export const DEFAULT_RECEIVING_TRANSFER = INCOMING_TRANSFERS[0];
+export const DEFAULT_CONFIRMED_TRANSFER = INCOMING_TRANSFERS[1];
 
-export function findReceivingTransfer(id?: string | string[]): ReceivingTransfer {
+export function findReceivingTransfer(
+  id?: string | string[],
+  fallback: ReceivingTransfer = DEFAULT_RECEIVING_TRANSFER,
+): ReceivingTransfer {
   const normalized = (Array.isArray(id) ? id[0] : id)?.trim().toUpperCase();
-  if (!normalized) return DEFAULT_RECEIVING_TRANSFER;
+  if (!normalized) return fallback;
 
   const existing = INCOMING_TRANSFERS.find((transfer) => transfer.id === normalized);
   if (existing) return existing;
 
   return {
-    ...DEFAULT_RECEIVING_TRANSFER,
+    ...fallback,
     id: normalized,
   };
 }
