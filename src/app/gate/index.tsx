@@ -38,9 +38,9 @@ export default function GateHomeScreen() {
           <View style={styles.chips}>
             <StatusChip label="Online" status="success" dot />
             <Pressable
-              onPress={() => router.replace('/')}
+              onPress={() => router.replace('/manager')}
               accessibilityRole="button"
-              accessibilityLabel="Switch to Dispatch view">
+              accessibilityLabel="Switch to Logistics Manager view">
               <StatusChip label="Role: Gate Security" status="neutral" />
             </Pressable>
           </View>

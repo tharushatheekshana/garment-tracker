@@ -55,6 +55,7 @@ export const Fonts = Platform.select({
 export const Palette = {
   bgPage: '#f3f1ea',
   bgSurface: '#ffffff',
+  bgSubtle: '#eceae3',
   bgAccent: '#ffc629',
   bgInverse: '#101317',
   bgCamera: '#0b0d10',
