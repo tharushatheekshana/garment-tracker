@@ -59,6 +59,7 @@ function activeTabForPathname(pathname: string): TabName | null {
   if (
     pathname === '/dispatch/my-dispatches' ||
     pathname === '/gate/shipments' ||
+    pathname === '/receiving/shipments' ||
     pathname === '/manager/shipments'
   ) {
     return 'Shipments';
@@ -163,9 +164,11 @@ export function PersistentTabBar() {
       const target =
         role === 'dispatch'
           ? '/dispatch/my-dispatches'
-          : role === 'manager'
-            ? '/manager/shipments'
-            : '/gate/shipments';
+          : role === 'receiving'
+            ? '/receiving/shipments'
+            : role === 'manager'
+              ? '/manager/shipments'
+              : '/gate/shipments';
       if (pathname !== target) router.replace(target);
       return;
     }
