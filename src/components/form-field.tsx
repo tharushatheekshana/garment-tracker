@@ -25,18 +25,20 @@ type TextInputFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
   leading?: ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
+  inputBoxStyle?: StyleProp<ViewStyle>;
 };
 
 export function TextInputField({
   label,
   leading,
   containerStyle,
+  inputBoxStyle,
   ...inputProps
 }: TextInputFieldProps) {
   return (
     <View style={[styles.group, containerStyle]}>
       <FieldLabel>{label}</FieldLabel>
-      <View style={styles.inputBox}>
+      <View style={[styles.inputBox, inputBoxStyle]}>
         {leading}
         <TextInput
           accessibilityLabel={label}

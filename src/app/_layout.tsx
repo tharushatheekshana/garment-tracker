@@ -1,6 +1,6 @@
 import { Barlow_400Regular, Barlow_600SemiBold, Barlow_700Bold } from '@expo-google-fonts/barlow';
 import { BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
-import { JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono';
+import { JetBrainsMono_400Regular, JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -15,6 +15,7 @@ export default function RootLayout() {
     Barlow_600SemiBold,
     Barlow_700Bold,
     BarlowCondensed_800ExtraBold,
+    JetBrainsMono_400Regular,
     JetBrainsMono_700Bold,
   });
 

@@ -2,7 +2,7 @@ import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'rea
 
 import { FontFamily, Palette } from '@/constants/theme';
 
-export type ActionButtonVariant = 'accent' | 'primary' | 'outline';
+export type ActionButtonVariant = 'accent' | 'primary' | 'outline' | 'danger';
 
 type ActionButtonProps = {
   label: string;
@@ -31,12 +31,16 @@ export function ActionButton({
         variant === 'accent' && styles.accent,
         variant === 'primary' && styles.primary,
         variant === 'outline' && styles.outline,
+        variant === 'danger' && styles.danger,
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}>
       <Text
-        style={[styles.label, variant === 'primary' && styles.labelOnInverse]}
+        style={[
+          styles.label,
+          (variant === 'primary' || variant === 'danger') && styles.labelOnInverse,
+        ]}
         numberOfLines={1}>
         {label}
       </Text>
@@ -66,6 +70,9 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSurface,
     borderWidth: 2,
     borderColor: Palette.borderStrong,
+  },
+  danger: {
+    backgroundColor: Palette.status.danger.fg,
   },
   pressed: {
     opacity: 0.88,
