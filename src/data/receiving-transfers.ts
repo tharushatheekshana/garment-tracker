@@ -286,6 +286,13 @@ const EXTRA_RECEIVING_TRANSFERS: readonly ReceivingTransfer[] = [
 export const DEFAULT_RECEIVING_TRANSFER = INCOMING_TRANSFERS[0];
 export const DEFAULT_CONFIRMED_TRANSFER = INCOMING_TRANSFERS[1];
 
+export const DISCREPANCY_REPORT_DEFAULTS = {
+  caseId: 'DSP-2610-014',
+  loggedAt: '11:27 · 28 Oct',
+  remark: '1 bundle missing, seal intact',
+  holdBay: 'Receiving Bay B',
+} as const;
+
 export function findReceivingTransfer(
   id?: string | string[],
   fallback: ReceivingTransfer = DEFAULT_RECEIVING_TRANSFER,
