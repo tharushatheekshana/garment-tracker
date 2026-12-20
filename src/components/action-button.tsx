@@ -1,12 +1,16 @@
+import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import { FontFamily, Palette } from '@/constants/theme';
 
 export type ActionButtonVariant = 'accent' | 'primary' | 'outline';
+export type ActionButtonSize = 'large' | 'medium';
 
 type ActionButtonProps = {
   label: string;
   variant?: ActionButtonVariant;
+  size?: ActionButtonSize;
+  leadingIcon?: ReactNode;
   onPress?: () => void;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -15,6 +19,8 @@ type ActionButtonProps = {
 export function ActionButton({
   label,
   variant = 'accent',
+  size = 'large',
+  leadingIcon,
   onPress,
   disabled = false,
   style,
@@ -28,6 +34,7 @@ export function ActionButton({
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.button,
+        size === 'medium' && styles.medium,
         variant === 'accent' && styles.accent,
         variant === 'primary' && styles.primary,
         variant === 'outline' && styles.outline,
@@ -35,8 +42,13 @@ export function ActionButton({
         disabled && styles.disabled,
         style,
       ]}>
+      {leadingIcon}
       <Text
-        style={[styles.label, variant === 'primary' && styles.labelOnInverse]}
+        style={[
+          styles.label,
+          size === 'medium' && styles.labelMedium,
+          variant === 'primary' && styles.labelOnInverse,
+        ]}
         numberOfLines={1}>
         {label}
       </Text>
@@ -54,6 +66,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+  },
+  medium: {
+    height: 48,
+    paddingHorizontal: 18,
+    gap: 8,
   },
   accent: {
     backgroundColor: Palette.bgAccent,
@@ -79,6 +96,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: Palette.textPrimary,
+  },
+  labelMedium: {
+    fontSize: 16,
   },
   labelOnInverse: {
     color: Palette.textOnInverse,
