@@ -15,10 +15,11 @@ import {
 
 export default function ReceiptConfirmedScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { id, counted, arrived } = useLocalSearchParams<{
+  const { id, counted, arrived, transitTime } = useLocalSearchParams<{
     id?: string;
     counted?: string;
     arrived?: string;
+    transitTime?: string;
   }>();
 
   const transfer = findReceivingTransfer(id, DEFAULT_CONFIRMED_TRANSFER);
@@ -26,6 +27,8 @@ export default function ReceiptConfirmedScreen() {
   const parsedCounted = rawCounted ? Number.parseInt(rawCounted, 10) : Number.NaN;
   const countedPieces = Number.isFinite(parsedCounted) ? parsedCounted : transfer.declaredPieces;
   const arrivedValue = (Array.isArray(arrived) ? arrived[0] : arrived) || transfer.arrivedDefault;
+  const transitTimeValue =
+    (Array.isArray(transitTime) ? transitTime[0] : transitTime) || transfer.transitTimeShort;
 
   return (
     <View style={styles.page}>
@@ -63,7 +66,7 @@ export default function ReceiptConfirmedScreen() {
             </View>
 
             <DetailRow label="Arrived" value={arrivedValue} />
-            <DetailRow label="Transit time" value={transfer.transitTimeShort} />
+            <DetailRow label="Transit time" value={transitTimeValue} />
             <DetailRow label="From" value={transfer.originPlant} />
             <DetailRow label="Vehicle" value={transfer.vehicleReg} mono last />
           </View>

@@ -13,6 +13,12 @@ import {
   DISCREPANCY_REPORT_DEFAULTS,
   findReceivingTransfer,
 } from '@/data/receiving-transfers';
+import {
+  getCachedReceivingShipment,
+  invalidateReceivingCache,
+} from '@/hooks/use-receiving-shipments';
+import { ApiClientError, loadAuthToken } from '@/services/api-client';
+import { receivingApi } from '@/services/receiving-api';
 
 function formatLoggedAtStamp(date: Date): string {
   const hh = String(date.getHours()).padStart(2, '0');
@@ -30,15 +36,25 @@ export default function DiscrepancyFlaggedScreen() {
     time?: string;
   }>();
 
+  const liveShipment = getCachedReceivingShipment(id);
   const transfer = findReceivingTransfer(id, DEFAULT_RECEIVING_TRANSFER);
+
+  const transferId = liveShipment?.id ?? transfer.id;
+  const declaredPieces = liveShipment?.declaredPieces ?? transfer.declaredPieces;
+  const vehicleReg = liveShipment?.vehiclePlate ?? transfer.vehicleReg;
+
   const rawCounted = Array.isArray(counted) ? counted[0] : counted;
   const parsedCounted = rawCounted ? Number.parseInt(rawCounted, 10) : Number.NaN;
-  const receivedPieces = Number.isFinite(parsedCounted) ? parsedCounted : transfer.initialCount;
+  const receivedPieces = Number.isFinite(parsedCounted)
+    ? parsedCounted
+    : (liveShipment?.receivedPieces ?? transfer.initialCount);
   const receivedTime = (Array.isArray(time) ? time[0] : time) || transfer.custody.receivedTimeDefault;
 
-  const [remark, setRemark] = useState('');
+  const [remark, setRemark] = useState(liveShipment?.discrepancy?.remark ?? '');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const delta = receivedPieces - transfer.declaredPieces;
+  const delta = receivedPieces - declaredPieces;
   const deltaLabel = delta <= 0 ? 'SHORT' : 'OVER';
   const deltaDisplay =
     delta < 0
@@ -47,15 +63,50 @@ export default function DiscrepancyFlaggedScreen() {
         ? `+${delta.toLocaleString('en-US')}`
         : '0';
 
-  const handleSubmitAlert = () => {
+  const handleSubmitAlert = async () => {
+    if (submitting) return;
+    setSubmitError(null);
+    const trimmedRemark = remark.trim();
+
+    const token = await loadAuthToken();
+    if (token) {
+      setSubmitting(true);
+      try {
+        const response = await receivingApi.reportDiscrepancy(transferId, {
+          countedPieces: receivedPieces,
+          remark: trimmedRemark || undefined,
+        });
+        invalidateReceivingCache();
+        router.replace({
+          pathname: '/receiving/discrepancy-reported',
+          params: {
+            id: response.shipment.id,
+            counted: String(response.discrepancy.receivedPieces),
+            caseId: response.discrepancy.id,
+            loggedAt: response.discrepancy.loggedAtStamp,
+            holdBay: response.holdBay,
+            ...(response.discrepancy.remark ? { remark: response.discrepancy.remark } : {}),
+          },
+        });
+        return;
+      } catch (error) {
+        if (error instanceof ApiClientError && !error.isNetworkError && error.status !== 401) {
+          setSubmitError(error.message);
+          return;
+        }
+      } finally {
+        setSubmitting(false);
+      }
+    }
+
     router.replace({
       pathname: '/receiving/discrepancy-reported',
       params: {
-        id: transfer.id,
+        id: transferId,
         counted: String(receivedPieces),
         caseId: DISCREPANCY_REPORT_DEFAULTS.caseId,
         loggedAt: formatLoggedAtStamp(new Date()),
-        ...(remark.trim() ? { remark: remark.trim() } : {}),
+        ...(trimmedRemark ? { remark: trimmedRemark } : {}),
       },
     });
   };
@@ -66,7 +117,7 @@ export default function DiscrepancyFlaggedScreen() {
     } else {
       router.replace({
         pathname: '/receiving/piece-count',
-        params: { id: transfer.id },
+        params: { id: transferId },
       });
     }
   };
@@ -93,7 +144,7 @@ export default function DiscrepancyFlaggedScreen() {
                 </View>
                 <View style={styles.bannerTitleGroup}>
                   <Text style={styles.bannerTitle}>DISCREPANCY</Text>
-                  <Text style={styles.bannerTransferId}>{transfer.id}</Text>
+                  <Text style={styles.bannerTransferId}>{transferId}</Text>
                 </View>
               </View>
 
@@ -101,7 +152,7 @@ export default function DiscrepancyFlaggedScreen() {
                 <View style={styles.metricTranslucent}>
                   <Text style={styles.metricLabelLight}>DISPATCHED</Text>
                   <Text style={styles.metricValueLight}>
-                    {transfer.declaredPieces.toLocaleString('en-US')}
+                    {declaredPieces.toLocaleString('en-US')}
                   </Text>
                 </View>
                 <View style={styles.metricTranslucent}>
@@ -122,12 +173,12 @@ export default function DiscrepancyFlaggedScreen() {
               <View style={styles.custodyCard}>
                 <CustodyStep
                   dotColor={Palette.bgInverse}
-                  title={`Dispatched · ${transfer.declaredPieces.toLocaleString('en-US')} pcs`}
+                  title={`Dispatched · ${declaredPieces.toLocaleString('en-US')} pcs`}
                   subtitle={`${transfer.custody.dispatchedBy} · ${transfer.custody.dispatchedPlantShort} · ${transfer.custody.dispatchedTime}`}
                 />
                 <CustodyStep
                   dotColor={Palette.status.info.fg}
-                  title={`Gate exit · ${transfer.vehicleReg}`}
+                  title={`Gate exit · ${vehicleReg}`}
                   subtitle={`${transfer.custody.gateOfficer} · ${transfer.custody.gateName} · ${transfer.custody.gateExitTime}`}
                 />
                 <CustodyStep
@@ -144,7 +195,10 @@ export default function DiscrepancyFlaggedScreen() {
               <TextInputField
                 label="Officer remark (optional)"
                 value={remark}
-                onChangeText={setRemark}
+                onChangeText={(text) => {
+                  setRemark(text);
+                  setSubmitError(null);
+                }}
                 placeholder="e.g. 1 bundle missing, seal intact"
                 placeholderTextColor={Palette.textSubtle}
                 inputBoxStyle={styles.remarkInputBox}
@@ -161,14 +215,18 @@ export default function DiscrepancyFlaggedScreen() {
                   Logistics manager &amp; merchandiser will be notified
                 </Text>
               </View>
+              {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
             </View>
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: Math.max(bottom, 40) }]}>
             <ActionButton
               variant="danger"
-              label="Submit & raise alert"
-              onPress={handleSubmitAlert}
+              label={submitting ? 'Submitting alert...' : 'Submit & raise alert'}
+              disabled={submitting}
+              onPress={() => {
+                void handleSubmitAlert();
+              }}
             />
             <ActionButton variant="outline" label="Recount" onPress={handleRecount} />
           </View>
@@ -360,6 +418,7 @@ const styles = StyleSheet.create({
   noticeSection: {
     paddingTop: 12,
     paddingHorizontal: 20,
+    gap: 8,
   },
   noticeBox: {
     flexDirection: 'row',
@@ -379,6 +438,12 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bodySemiBold,
     fontSize: 14,
     color: Palette.status.warning.fg,
+  },
+  errorText: {
+    fontFamily: FontFamily.body,
+    fontSize: 13,
+    color: Palette.status.danger.fg,
+    textAlign: 'center',
   },
   footer: {
     paddingTop: 12,

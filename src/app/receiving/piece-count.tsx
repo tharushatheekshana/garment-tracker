@@ -10,6 +10,12 @@ import { type KeypadKey, NumericKeypad } from '@/components/numeric-keypad';
 import { ScreenHeader } from '@/components/screen-header';
 import { FontFamily, Palette } from '@/constants/theme';
 import { findReceivingTransfer } from '@/data/receiving-transfers';
+import {
+  getCachedReceivingShipment,
+  invalidateReceivingCache,
+} from '@/hooks/use-receiving-shipments';
+import { ApiClientError, loadAuthToken } from '@/services/api-client';
+import { receivingApi } from '@/services/receiving-api';
 
 const MAX_COUNT_DIGITS = 6;
 
@@ -30,15 +36,26 @@ function formatTimeShort(date: Date): string {
 export default function ReceivePieceCountScreen() {
   const { bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const transfer = findReceivingTransfer(id);
+  const liveShipment = getCachedReceivingShipment(id);
+  const fallbackTransfer = findReceivingTransfer(id);
+
+  const transferId = liveShipment?.id ?? fallbackTransfer.id;
+  const vehicleReg = liveShipment?.vehiclePlate ?? fallbackTransfer.vehicleReg;
+  const inTransitDuration = liveShipment?.inTransitDuration ?? fallbackTransfer.inTransitDuration;
+  const declaredPieces = liveShipment?.declaredPieces ?? fallbackTransfer.declaredPieces;
+  const defaultInitialCount = liveShipment
+    ? (liveShipment.receivedPieces ?? liveShipment.declaredPieces)
+    : fallbackTransfer.initialCount;
 
   // Initial count matches the Figma state (e.g. 1,480 counted vs 1,500 declared).
-  const [digits, setDigits] = useState(String(transfer.initialCount));
+  const [digits, setDigits] = useState(String(defaultInitialCount));
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const hasCount = digits.length > 0;
   const countedPieces = hasCount ? Number.parseInt(digits, 10) : 0;
   const formattedCount = hasCount ? countedPieces.toLocaleString('en-US') : '0';
-  const difference = countedPieces - transfer.declaredPieces;
+  const difference = countedPieces - declaredPieces;
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -49,6 +66,7 @@ export default function ReceivePieceCountScreen() {
   };
 
   const handleKeyPress = (key: KeypadKey) => {
+    setSubmitError(null);
     if (key === 'CLEAR') {
       setDigits('');
       return;
@@ -70,24 +88,53 @@ export default function ReceivePieceCountScreen() {
         ? `${difference.toLocaleString('en-US')} more than declared`
         : 'Matches declared count';
 
-  const handleConfirm = () => {
-    if (!hasCount) return;
+  const handleConfirm = async () => {
+    if (!hasCount || submitting) return;
+    setSubmitError(null);
     const now = new Date();
+
     if (difference === 0) {
+      const token = await loadAuthToken();
+      if (token) {
+        setSubmitting(true);
+        try {
+          const response = await receivingApi.confirmReceipt(transferId, { countedPieces });
+          invalidateReceivingCache();
+          router.replace({
+            pathname: '/receiving/receipt-confirmed',
+            params: {
+              id: response.shipment.id,
+              counted: String(response.shipment.receivedPieces ?? countedPieces),
+              arrived: response.arrivedStamp,
+              transitTime: response.transitTimeShort,
+            },
+          });
+          return;
+        } catch (error) {
+          if (error instanceof ApiClientError && !error.isNetworkError && error.status !== 401) {
+            setSubmitError(error.message);
+            return;
+          }
+        } finally {
+          setSubmitting(false);
+        }
+      }
+
       router.replace({
         pathname: '/receiving/receipt-confirmed',
         params: {
-          id: transfer.id,
+          id: transferId,
           counted: String(countedPieces),
           arrived: formatArrivalStamp(now),
         },
       });
       return;
     }
+
     router.push({
       pathname: '/receiving/discrepancy',
       params: {
-        id: transfer.id,
+        id: transferId,
         counted: String(countedPieces),
         time: formatTimeShort(now),
       },
@@ -100,7 +147,7 @@ export default function ReceivePieceCountScreen() {
       <SafeAreaView edges={['top']} style={styles.page}>
         <ScreenHeader
           title="Receive Shipment"
-          subtitle={`${transfer.id} · ${transfer.vehicleReg}`}
+          subtitle={`${transferId} · ${vehicleReg}`}
           onBack={handleBack}
         />
 
@@ -112,12 +159,12 @@ export default function ReceivePieceCountScreen() {
             <View style={styles.summaryCard}>
               <View style={styles.summaryCol}>
                 <Text style={styles.fieldLabel}>In transit</Text>
-                <Text style={styles.summaryValue}>{transfer.inTransitDuration}</Text>
+                <Text style={styles.summaryValue}>{inTransitDuration}</Text>
               </View>
               <View style={[styles.summaryCol, styles.summaryColRight]}>
                 <Text style={[styles.fieldLabel, styles.textRight]}>Declared</Text>
                 <Text style={[styles.summaryValue, styles.textRight]}>
-                  {transfer.declaredPieces.toLocaleString('en-US')} pcs
+                  {declaredPieces.toLocaleString('en-US')} pcs
                 </Text>
               </View>
             </View>
@@ -140,7 +187,9 @@ export default function ReceivePieceCountScreen() {
             </View>
 
             <View style={styles.varianceRow} accessibilityLiveRegion="polite">
-              {!hasCount ? (
+              {submitError ? (
+                <Text style={styles.varianceDanger}>{submitError}</Text>
+              ) : !hasCount ? (
                 <Text style={styles.varianceNeutral}>Enter counted pieces</Text>
               ) : difference !== 0 ? (
                 <>
@@ -164,9 +213,11 @@ export default function ReceivePieceCountScreen() {
         <View style={[styles.footer, { paddingBottom: Math.max(bottom, 40) }]}>
           <ActionButton
             variant="primary"
-            label="Confirm count"
-            disabled={!hasCount}
-            onPress={handleConfirm}
+            label={submitting ? 'Confirming...' : 'Confirm count'}
+            disabled={!hasCount || submitting}
+            onPress={() => {
+              void handleConfirm();
+            }}
           />
         </View>
       </SafeAreaView>

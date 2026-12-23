@@ -59,6 +59,7 @@ function activeTabForPathname(pathname: string): TabName | null {
   if (
     pathname === '/dispatch/my-dispatches' ||
     pathname === '/gate/shipments' ||
+    pathname === '/receiving/incoming' ||
     pathname === '/receiving/shipments' ||
     pathname === '/manager/shipments'
   ) {
@@ -165,7 +166,7 @@ export function PersistentTabBar() {
         role === 'dispatch'
           ? '/dispatch/my-dispatches'
           : role === 'receiving'
-            ? '/receiving/shipments'
+            ? '/receiving/incoming'
             : role === 'manager'
               ? '/manager/shipments'
               : '/gate/shipments';
