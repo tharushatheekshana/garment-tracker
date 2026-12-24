@@ -7,6 +7,7 @@ type ScreenHeaderProps = {
   title: string;
   subtitle: string;
   subtitleWeight?: 'regular' | 'semibold';
+  subtitleMono?: boolean;
   onBack: () => void;
 };
 
@@ -14,6 +15,7 @@ export function ScreenHeader({
   title,
   subtitle,
   subtitleWeight = 'semibold',
+  subtitleMono = false,
   onBack,
 }: ScreenHeaderProps) {
   return (
@@ -33,6 +35,7 @@ export function ScreenHeader({
           style={[
             styles.subheading,
             subtitleWeight === 'regular' && styles.subheadingRegular,
+            subtitleMono && styles.subheadingMono,
           ]}
           numberOfLines={1}>
           {subtitle}
@@ -85,5 +88,9 @@ const styles = StyleSheet.create({
   },
   subheadingRegular: {
     fontFamily: FontFamily.bodyRegular,
+  },
+  subheadingMono: {
+    fontFamily: FontFamily.mono,
+    fontSize: 14,
   },
 });
