@@ -8,17 +8,25 @@ type Props = {
   subtitle: string;
   status: ChipStatus;
   statusLabel: string;
+  statusDot?: boolean;
   onPress?: () => void;
 };
 
-export function ShipmentRowCard({ id, subtitle, status, statusLabel, onPress }: Props) {
+export function ShipmentRowCard({
+  id,
+  subtitle,
+  status,
+  statusLabel,
+  statusDot,
+  onPress,
+}: Props) {
   const content = (
     <>
       <View style={styles.text}>
         <Text style={styles.id}>{id}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
       </View>
-      <StatusChip label={statusLabel} status={status} />
+      <StatusChip label={statusLabel} status={status} dot={statusDot} />
     </>
   );
 
