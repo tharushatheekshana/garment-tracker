@@ -13,6 +13,10 @@ export type ReceivingTransfer = {
   status: ChipStatus;
   statusLabel: string;
   statusDot?: boolean;
+  vehicleReg: string;
+  inTransitDuration: string;
+  declaredPieces: number;
+  initialCount: number;
 };
 
 export const RECEIVING_OFFICER = {
@@ -38,17 +42,44 @@ export const INCOMING_TRANSFERS: readonly ReceivingTransfer[] = [
     status: 'info',
     statusLabel: 'Arriving',
     statusDot: true,
+    vehicleReg: 'WP LB-4521',
+    inTransitDuration: '1 h 45 min',
+    declaredPieces: 1500,
+    initialCount: 1480,
   },
   {
     id: 'TRF-2610-0420',
     subtitle: '← Sewing Biyagama · ETA 12:05 · 1,800 pcs',
     status: 'info',
     statusLabel: 'In transit',
+    vehicleReg: 'WP LH-2290',
+    inTransitDuration: '1 h 15 min',
+    declaredPieces: 1800,
+    initialCount: 1800,
   },
   {
     id: 'TRF-2610-0409',
     subtitle: '← Sewing Biyagama · 1,500/1,500 · 09:20',
     status: 'success',
     statusLabel: 'Received',
+    vehicleReg: 'WP CAB-1123',
+    inTransitDuration: '1 h 30 min',
+    declaredPieces: 1500,
+    initialCount: 1500,
   },
 ];
+
+export const DEFAULT_RECEIVING_TRANSFER = INCOMING_TRANSFERS[0];
+
+export function findReceivingTransfer(id?: string | string[]): ReceivingTransfer {
+  const normalized = (Array.isArray(id) ? id[0] : id)?.trim().toUpperCase();
+  if (!normalized) return DEFAULT_RECEIVING_TRANSFER;
+
+  const existing = INCOMING_TRANSFERS.find((transfer) => transfer.id === normalized);
+  if (existing) return existing;
+
+  return {
+    ...DEFAULT_RECEIVING_TRANSFER,
+    id: normalized,
+  };
+}

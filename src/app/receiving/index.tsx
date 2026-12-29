@@ -95,6 +95,12 @@ export default function ReceivingHomeScreen() {
                 status={transfer.status}
                 statusLabel={transfer.statusLabel}
                 statusDot={transfer.statusDot}
+                onPress={() =>
+                  router.push({
+                    pathname: '/receiving/piece-count',
+                    params: { id: transfer.id },
+                  })
+                }
               />
             ))}
           </View>
