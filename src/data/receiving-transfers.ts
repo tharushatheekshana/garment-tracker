@@ -7,6 +7,18 @@ export type ReceivingStat = {
   danger?: boolean;
 };
 
+export type ReceivingCustodyInfo = {
+  dispatchedBy: string;
+  dispatchedPlantShort: string;
+  dispatchedTime: string;
+  gateOfficer: string;
+  gateName: string;
+  gateExitTime: string;
+  receiverName: string;
+  receivedPlantShort: string;
+  receivedTimeDefault: string;
+};
+
 export type ReceivingTransfer = {
   id: string;
   subtitle: string;
@@ -20,6 +32,7 @@ export type ReceivingTransfer = {
   arrivedDefault: string;
   declaredPieces: number;
   initialCount: number;
+  custody: ReceivingCustodyInfo;
 };
 
 export const RECEIVING_OFFICER = {
@@ -52,6 +65,17 @@ export const INCOMING_TRANSFERS: readonly ReceivingTransfer[] = [
     arrivedDefault: '11:26 · 28 Oct',
     declaredPieces: 1500,
     initialCount: 1480,
+    custody: {
+      dispatchedBy: 'S. Fernando',
+      dispatchedPlantShort: 'Sewing Biyagama',
+      dispatchedTime: '09:38',
+      gateOfficer: 'K. Perera',
+      gateName: 'Main Gate',
+      gateExitTime: '09:41',
+      receiverName: 'R. Silva',
+      receivedPlantShort: 'Washing Katunayake',
+      receivedTimeDefault: '11:26',
+    },
   },
   {
     id: 'TRF-2610-0420',
@@ -65,6 +89,17 @@ export const INCOMING_TRANSFERS: readonly ReceivingTransfer[] = [
     arrivedDefault: '12:01 · 28 Oct',
     declaredPieces: 1800,
     initialCount: 1800,
+    custody: {
+      dispatchedBy: 'S. Fernando',
+      dispatchedPlantShort: 'Sewing Biyagama',
+      dispatchedTime: '10:36',
+      gateOfficer: 'K. Perera',
+      gateName: 'Main Gate',
+      gateExitTime: '10:40',
+      receiverName: 'R. Silva',
+      receivedPlantShort: 'Washing Katunayake',
+      receivedTimeDefault: '12:01',
+    },
   },
   {
     id: 'TRF-2610-0409',
@@ -78,6 +113,17 @@ export const INCOMING_TRANSFERS: readonly ReceivingTransfer[] = [
     arrivedDefault: '09:20 · 28 Oct',
     declaredPieces: 1500,
     initialCount: 1500,
+    custody: {
+      dispatchedBy: 'S. Fernando',
+      dispatchedPlantShort: 'Sewing Biyagama',
+      dispatchedTime: '07:45',
+      gateOfficer: 'K. Perera',
+      gateName: 'Main Gate',
+      gateExitTime: '07:50',
+      receiverName: 'R. Silva',
+      receivedPlantShort: 'Washing Katunayake',
+      receivedTimeDefault: '09:20',
+    },
   },
 ];
 
