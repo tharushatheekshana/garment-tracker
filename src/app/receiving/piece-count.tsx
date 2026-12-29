@@ -13,6 +13,14 @@ import { findReceivingTransfer } from '@/data/receiving-transfers';
 
 const MAX_COUNT_DIGITS = 6;
 
+function formatArrivalStamp(date: Date): string {
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const day = date.getDate();
+  const month = date.toLocaleString('en-US', { month: 'short' });
+  return `${hh}:${mm} · ${day} ${month}`;
+}
+
 export default function ReceivePieceCountScreen() {
   const { bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -56,6 +64,22 @@ export default function ReceivePieceCountScreen() {
       : difference > 0
         ? `${difference.toLocaleString('en-US')} more than declared`
         : 'Matches declared count';
+
+  const handleConfirm = () => {
+    if (!hasCount) return;
+    if (difference === 0) {
+      router.replace({
+        pathname: '/receiving/receipt-confirmed',
+        params: {
+          id: transfer.id,
+          counted: String(countedPieces),
+          arrived: formatArrivalStamp(new Date()),
+        },
+      });
+      return;
+    }
+    setConfirmed(true);
+  };
 
   return (
     <View style={styles.page}>
@@ -129,7 +153,7 @@ export default function ReceivePieceCountScreen() {
             variant="primary"
             label="Confirm count"
             disabled={!hasCount}
-            onPress={() => setConfirmed(true)}
+            onPress={handleConfirm}
           />
         </View>
       </SafeAreaView>
