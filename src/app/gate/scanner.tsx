@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,8 +13,10 @@ type ScanMode = 'exit' | 'entry';
 
 export default function QrScannerScreen() {
   const { bottom } = useSafeAreaInsets();
-  const [mode, setMode] = useState<ScanMode>('exit');
+  const { mode: initialMode, gate } = useLocalSearchParams<{ mode?: string; gate?: string }>();
+  const [mode, setMode] = useState<ScanMode>(initialMode === 'entry' ? 'entry' : 'exit');
   const [torchOn, setTorchOn] = useState(false);
+  const gateDisplay = gate?.trim() || 'Main · Sewing Plant';
 
   const handleClose = () => {
     if (router.canGoBack()) {
@@ -25,6 +27,13 @@ export default function QrScannerScreen() {
   };
 
   const handleSimulatedScan = () => {
+    if (mode === 'entry') {
+      router.push({
+        pathname: '/receiving/piece-count',
+        params: { id: DEFAULT_GATE_TRANSFER.id },
+      });
+      return;
+    }
     router.push({
       pathname: '/gate/exit-check',
       params: { id: DEFAULT_GATE_TRANSFER.id, mode },
@@ -105,7 +114,7 @@ export default function QrScannerScreen() {
           <View style={styles.bottomBar}>
             <StatusChip label="Online" status="success" dot />
             <Text style={styles.gateLabel} numberOfLines={1}>
-              Gate: Main · Sewing Plant
+              Gate: {gateDisplay}
             </Text>
             <Pressable
               onPress={() => router.push('/gate/manual-pass')}
