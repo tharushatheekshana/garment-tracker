@@ -12,15 +12,17 @@ const TABS = [
   { label: 'Profile', icon: require('@/assets/images/dispatch/tab-profile.svg') },
 ];
 
-// shortcut: only Home and Scan are wired until Shipments/Alerts/Profile screens exist.
+// shortcut: Alerts and Profile tabs remain stubs until those screens exist.
 export function TabBar({
   active = 'Home',
   onScanPress,
   onHomePress,
+  onShipmentsPress,
 }: {
   active?: string;
   onScanPress?: () => void;
   onHomePress?: () => void;
+  onShipmentsPress?: () => void;
 }) {
   const { bottom } = useSafeAreaInsets();
   return (
@@ -29,7 +31,13 @@ export function TabBar({
         tab ? (
           <Pressable
             key={tab.label}
-            onPress={tab.label === 'Home' ? onHomePress : undefined}
+            onPress={
+              tab.label === 'Home'
+                ? onHomePress
+                : tab.label === 'Shipments'
+                  ? onShipmentsPress
+                  : undefined
+            }
             style={styles.item}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab.label === active }}>

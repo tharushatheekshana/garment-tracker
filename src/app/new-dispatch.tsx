@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -64,7 +63,6 @@ export default function NewDispatchScreen() {
   const [driver, setDriver] = useState<PickerOption>(DRIVER_OPTIONS[0]);
   const [activePicker, setActivePicker] = useState<ActivePicker>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [passGenerated, setPassGenerated] = useState(false);
 
   const sizeInputRefs = useRef<Partial<Record<GarmentSize, ComponentRef<typeof TextInput> | null>>>({});
 
@@ -98,7 +96,19 @@ export default function NewDispatchScreen() {
       return;
     }
     setValidationError(null);
-    setPassGenerated(true);
+    router.push({
+      pathname: '/dispatch/gate-pass',
+      params: {
+        id: 'TRF-2610-0418',
+        destination: destination.label,
+        style: styleNo.trim(),
+        colour: colour.label,
+        pieces: String(totalPieces),
+        bundles: bundles || '0',
+        vehicle: vehicleReg.trim(),
+        driver: driver.label.split(' · ')[0] ?? driver.label,
+      },
+    });
   };
 
   return (
@@ -277,55 +287,6 @@ export default function NewDispatchScreen() {
         onSelect={setDriver}
         onClose={() => setActivePicker(null)}
       />
-
-      <Modal
-        visible={passGenerated}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPassGenerated(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setPassGenerated(false)}>
-          <Pressable style={styles.summaryCard} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.summaryEyebrow}>Step 2 preview · Consignment locked</Text>
-            <Text style={styles.summaryHeading}>Gate Pass Ready</Text>
-            <View style={styles.summaryRows}>
-              <SummaryRow label="Destination" value={destination.label} />
-              <SummaryRow label="Style / Colour" value={`${styleNo.trim()} · ${colour.label}`} />
-              <SummaryRow
-                label="Quantity"
-                value={`${totalPieces.toLocaleString('en-US')} pcs · ${bundles || '0'} bundles`}
-              />
-              <SummaryRow label="Vehicle" value={vehicleReg.trim()} />
-              <SummaryRow label="Driver" value={driver.label} />
-            </View>
-            <View style={styles.summaryActions}>
-              <Pressable
-                onPress={() => setPassGenerated(false)}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
-                <Text style={styles.secondaryButtonText}>Edit details</Text>
-              </Pressable>
-              <ActionButton
-                label="Back to home"
-                onPress={() => {
-                  setPassGenerated(false);
-                  handleBack();
-                }}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </View>
-  );
-}
-
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.summaryRow}>
-      <Text style={styles.summaryRowLabel}>{label}</Text>
-      <Text style={styles.summaryRowValue} numberOfLines={1}>
-        {value}
-      </Text>
     </View>
   );
 }
@@ -505,80 +466,5 @@ const styles = StyleSheet.create({
   footer: {
     paddingTop: 12,
     paddingHorizontal: 20,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: Palette.backdrop,
-    justifyContent: 'center',
-    padding: 20,
-  },
-  summaryCard: {
-    backgroundColor: Palette.bgPage,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: Palette.borderStrong,
-    padding: 20,
-    gap: 14,
-  },
-  summaryEyebrow: {
-    fontFamily: FontFamily.body,
-    fontSize: 12,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: Palette.textMuted,
-  },
-  summaryHeading: {
-    fontFamily: FontFamily.display,
-    fontSize: 28,
-    lineHeight: 28,
-    textTransform: 'uppercase',
-    color: Palette.textPrimary,
-  },
-  summaryRows: {
-    backgroundColor: Palette.bgSurface,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: Palette.borderDefault,
-    padding: 14,
-    gap: 10,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  summaryRowLabel: {
-    fontFamily: FontFamily.body,
-    fontSize: 12,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: Palette.textMuted,
-  },
-  summaryRowValue: {
-    flex: 1,
-    textAlign: 'right',
-    fontFamily: FontFamily.bodySemiBold,
-    fontSize: 14,
-    color: Palette.textPrimary,
-  },
-  summaryActions: {
-    gap: 10,
-  },
-  secondaryButton: {
-    height: 48,
-    borderRadius: 12,
-    borderWidth: 1.6,
-    borderColor: Palette.borderStrong,
-    backgroundColor: Palette.bgSurface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryButtonText: {
-    fontFamily: FontFamily.display,
-    fontSize: 17,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: Palette.textPrimary,
   },
 });
