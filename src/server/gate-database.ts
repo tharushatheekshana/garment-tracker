@@ -7,11 +7,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { shipmentSamples } from '../data/gate-samples';
 import type {
   DemoPassesResponse,
+  ManualLookupAuditEntry,
+  ManualLookupResponse,
   ScanMode,
   ScanRequest,
   ScanResult,
   Shipment,
   ShipmentList,
+  ShipmentStatus,
 } from '../types/gate';
 import { matchesShipment } from '../utils/gate-format';
 
@@ -38,6 +41,16 @@ export class GateDatabase {
       CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS shipments (id TEXT PRIMARY KEY, data TEXT NOT NULL, position INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS scans (id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS manual_lookup_audit (
+        id TEXT PRIMARY KEY,
+        transfer_id TEXT NOT NULL,
+        officer_id TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        found INTEGER NOT NULL,
+        shipment_status TEXT,
+        reason TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL, delivered_at TEXT);`);
     this.db.prepare('INSERT OR IGNORE INTO meta VALUES (?, ?)').run('signing-secret', randomBytes(32).toString('hex'));
     this.secret = process.env.GATE_PASS_SECRET || String(this.db.prepare('SELECT value FROM meta WHERE key = ?').get('signing-secret')!.value);
@@ -87,6 +100,86 @@ export class GateDatabase {
     const row = this.db.prepare('SELECT result FROM scans WHERE id = ?').get(id);
     if (!row) throw new GateError('Scan not found.', 404);
     return JSON.parse(String(row.result));
+  }
+  lookupPass(input: {
+    transferId: string;
+    officerId?: string;
+    mode?: ScanMode;
+    reason?: string;
+  }): ManualLookupResponse {
+    const cleaned = input.transferId.trim().toUpperCase().replace(/^TRF-/, '');
+    if (!/^\d{4}-\d{4}$/.test(cleaned)) {
+      throw new GateError('Enter a valid transfer ID (e.g. TRF-2610-0418).', 400);
+    }
+    const transferId = `TRF-${cleaned}`;
+    const mode: ScanMode = input.mode === 'entry' ? 'entry' : 'exit';
+    const officerId = input.officerId?.trim().slice(0, 64) || 'gate-officer';
+    const reason = input.reason?.trim().slice(0, 120) || 'damaged-qr';
+    const auditId = `audit_${Date.now().toString(36)}_${randomBytes(5).toString('hex')}`;
+    const createdAt = new Date().toISOString();
+
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const row = this.db.prepare('SELECT data FROM shipments WHERE id = ?').get(transferId);
+      const shipment: Shipment | undefined = row ? (JSON.parse(String(row.data)) as Shipment) : undefined;
+      const found = Boolean(shipment);
+      const audit: ManualLookupAuditEntry = {
+        id: auditId,
+        transferId,
+        officerId,
+        mode,
+        found,
+        shipmentStatus: shipment?.status ?? null,
+        reason,
+        createdAt,
+      };
+      this.db
+        .prepare(
+          'INSERT INTO manual_lookup_audit (id, transfer_id, officer_id, mode, found, shipment_status, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        )
+        .run(
+          audit.id,
+          audit.transferId,
+          audit.officerId,
+          audit.mode,
+          audit.found ? 1 : 0,
+          audit.shipmentStatus,
+          audit.reason,
+          audit.createdAt,
+        );
+      this.db
+        .prepare('INSERT INTO notifications (id, kind, payload) VALUES (?, ?, ?)')
+        .run(audit.id, 'supervisor-audit', JSON.stringify(audit));
+      this.db.exec('COMMIT');
+      return {
+        transferId,
+        found,
+        shipment,
+        passToken: shipment && shipment.status !== 'voided' ? this.signPass(transferId) : undefined,
+        audit,
+      };
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  manualLookupAudits(limit = 50): ManualLookupAuditEntry[] {
+    const safeLimit = Math.max(1, Math.min(200, Math.floor(limit)));
+    return this.db
+      .prepare(
+        'SELECT id, transfer_id, officer_id, mode, found, shipment_status, reason, created_at FROM manual_lookup_audit ORDER BY created_at DESC LIMIT ?',
+      )
+      .all(safeLimit)
+      .map((row) => ({
+        id: String(row.id),
+        transferId: String(row.transfer_id),
+        officerId: String(row.officer_id),
+        mode: (row.mode === 'entry' ? 'entry' : 'exit') as ScanMode,
+        found: Number(row.found) === 1,
+        shipmentStatus: row.shipment_status ? (String(row.shipment_status) as ShipmentStatus) : null,
+        reason: String(row.reason),
+        createdAt: String(row.created_at),
+      }));
   }
   voidPass(transferId: string) {
     const normalized = transferId.trim().toUpperCase();
