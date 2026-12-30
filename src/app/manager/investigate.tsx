@@ -277,8 +277,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   causeChip: {
+    height: 32,
     paddingHorizontal: 14,
-    paddingVertical: 9,
+    justifyContent: 'center',
     borderRadius: 999,
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.5,

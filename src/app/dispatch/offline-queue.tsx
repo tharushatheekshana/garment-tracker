@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -5,7 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ActionButton } from '@/components/action-button';
 import { ScreenHeader } from '@/components/screen-header';
-import { StatusChip } from '@/components/status-chip';
+import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { FontFamily, Palette } from '@/constants/theme';
 import { OFFLINE_DISPATCH_QUEUE, type OfflineDispatchItem } from '@/data/dispatch-transfers';
 
@@ -40,6 +41,10 @@ export default function OfflineDispatchQueueScreen() {
       <SafeAreaView edges={['top']} style={styles.page}>
         {queuedCount > 0 && (
           <View style={styles.offlineBanner}>
+            <Image
+              source={require('@/assets/images/gate/offline.svg')}
+              style={styles.offlineIcon}
+            />
             <Text style={styles.offlineBannerText}>
               No connection – dispatches are saved on device
             </Text>
@@ -73,17 +78,14 @@ export default function OfflineDispatchQueueScreen() {
 
           <View style={styles.list}>
             {items.map((item) => (
-              <View key={item.id} style={styles.rowCard}>
-                <View style={styles.rowText}>
-                  <Text style={styles.rowId}>{item.id}</Text>
-                  <Text style={styles.rowMeta}>{item.routeSummary}</Text>
-                </View>
-                <StatusChip
-                  label={item.statusLabel}
-                  status={item.status === 'queued' ? 'warning' : 'success'}
-                  dot={item.status === 'queued'}
-                />
-              </View>
+              <ShipmentRowCard
+                key={item.id}
+                id={item.id}
+                subtitle={item.routeSummary}
+                status={item.status === 'queued' ? 'warning' : 'success'}
+                statusLabel={item.statusLabel}
+                dot={item.status === 'queued'}
+              />
             ))}
           </View>
         </ScrollView>
@@ -107,14 +109,22 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgPage,
   },
   offlineBanner: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     backgroundColor: Palette.status.warning.fg,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    alignItems: 'center',
+  },
+  offlineIcon: {
+    width: 20,
+    height: 20,
   },
   offlineBannerText: {
     fontFamily: FontFamily.body,
-    fontSize: 13,
+    fontSize: 14,
     color: Palette.textOnInverse,
   },
   scroll: {
@@ -156,31 +166,6 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 10,
-  },
-  rowCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: Palette.bgSurface,
-    borderWidth: 1,
-    borderColor: Palette.borderDefault,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  rowText: {
-    flex: 1,
-    gap: 2,
-  },
-  rowId: {
-    fontFamily: FontFamily.mono,
-    fontSize: 14,
-    color: Palette.textPrimary,
-  },
-  rowMeta: {
-    fontFamily: FontFamily.bodyRegular,
-    fontSize: 12,
-    color: Palette.textMuted,
   },
   footer: {
     paddingTop: 12,

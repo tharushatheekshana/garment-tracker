@@ -12,11 +12,13 @@ import { gateApi } from '@/services/gate-api';
 import type { Shipment, ShipmentList } from '@/types/gate';
 import { matchesShipment } from '@/utils/gate-format';
 
+let cachedShipments: ShipmentList | null = null;
+
 export default function ShipmentsScreen() {
   const { preview } = useLocalSearchParams<{ preview?: string }>();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [data, setData] = useState<ShipmentList | null>(null);
+  const [data, setData] = useState<ShipmentList | null>(() => cachedShipments);
   const [error, setError] = useState(false);
   useEffect(() => {
     if (preview) return;
@@ -27,6 +29,7 @@ export default function ShipmentsScreen() {
           .shipments(query)
           .then((value) => {
             if (active) {
+              if (!query.trim()) cachedShipments = value;
               setData(value);
               setError(false);
             }
@@ -137,7 +140,6 @@ export default function ShipmentsScreen() {
             ) : (
               <ShipmentRowCard
                 key={item.id}
-                compact
                 id={item.id}
                 subtitle={item.subtitle ?? `${item.from} → ${item.to} · ${item.vehicle}`}
                 status={
@@ -186,13 +188,13 @@ const styles = StyleSheet.create({
   titleGroup: { flex: 1 },
   title: {
     fontFamily: FontFamily.display,
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 28,
+    lineHeight: 34,
     letterSpacing: 0.3,
     color: Palette.textPrimary,
   },
   subtitle: {
-    fontFamily: FontFamily.bodySemiBold,
+    fontFamily: FontFamily.bodyRegular,
     fontSize: 13,
     lineHeight: 16,
     color: Palette.textMuted,

@@ -4,6 +4,7 @@ import { JetBrainsMono_400Regular, JetBrainsMono_700Bold } from '@expo-google-fo
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
@@ -13,6 +14,19 @@ import { Palette } from '@/constants/theme';
 import { RoleProvider } from '@/contexts/role-context';
 
 SplashScreen.preventAutoHideAsync();
+
+const NAV_THEME = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: Palette.bgPage,
+  },
+};
+
+const TAB_SCREEN_OPTIONS = {
+  animation: 'fade' as const,
+  animationDuration: 150,
+};
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -34,19 +48,25 @@ export default function RootLayout() {
   if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
 
   return (
-    <ThemeProvider value={DefaultTheme}>
+    <ThemeProvider value={NAV_THEME}>
       <RoleProvider>
+        <StatusBar style="dark" />
         <View style={styles.root}>
           <View style={styles.stackWrap}>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" options={{ animation: 'none' }} />
-              <Stack.Screen name="dispatch/my-dispatches" options={{ animation: 'none' }} />
-              <Stack.Screen name="gate/index" options={{ animation: 'none' }} />
-              <Stack.Screen name="gate/shipments" options={{ animation: 'none' }} />
-              <Stack.Screen name="receiving/index" options={{ animation: 'none' }} />
-              <Stack.Screen name="manager/index" options={{ animation: 'none' }} />
-              <Stack.Screen name="manager/alerts" options={{ animation: 'none' }} />
-              <Stack.Screen name="profile" options={{ animation: 'none' }} />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: Palette.bgPage },
+              }}>
+              <Stack.Screen name="index" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="dispatch/my-dispatches" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="gate/index" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="gate/shipments" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="receiving/index" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="manager/index" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="manager/shipments" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="manager/alerts" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="profile" options={TAB_SCREEN_OPTIONS} />
             </Stack>
           </View>
           <PersistentTabBar />

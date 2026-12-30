@@ -275,10 +275,10 @@ const styles = StyleSheet.create({
     borderColor: Palette.borderDefault,
     borderRadius: 14,
     paddingHorizontal: 16,
-    paddingVertical: 2,
+    paddingVertical: 4,
   },
   loadRow: {
-    height: 40,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

@@ -48,9 +48,13 @@ export default function ReceivingHomeScreen() {
                 Good morning, {RECEIVING_OFFICER.greetingName}
               </Text>
             </View>
-            <View style={styles.avatar}>
+            <Pressable
+              onPress={() => router.replace('/profile')}
+              accessibilityRole="button"
+              accessibilityLabel="Open Ruwan Silva profile"
+              style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
               <Text style={styles.avatarText}>{RECEIVING_OFFICER.initials}</Text>
-            </View>
+            </Pressable>
           </View>
 
           <View style={styles.chips}>
@@ -90,7 +94,7 @@ export default function ReceivingHomeScreen() {
               {RECEIVING_STATS.map(({ id, label, value, danger }) => (
                 <Pressable
                   key={id}
-                  onPress={() => router.push(danger ? '/manager/alerts' : '/gate/shipments')}
+                  onPress={() => router.replace(danger ? '/manager/alerts' : '/gate/shipments')}
                   accessibilityRole="button"
                   accessibilityLabel={`${label}: ${value}`}
                   style={({ pressed }) => [
@@ -109,7 +113,7 @@ export default function ReceivingHomeScreen() {
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Incoming now</Text>
               <Pressable
-                onPress={() => router.push('/gate/shipments')}
+                onPress={() => router.replace('/gate/shipments')}
                 accessibilityRole="link"
                 hitSlop={8}>
                 <Text style={styles.seeAll}>See all</Text>

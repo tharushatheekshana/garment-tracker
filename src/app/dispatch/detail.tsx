@@ -88,14 +88,11 @@ export default function DispatchDetailScreen() {
             </View>
           </View>
 
-          <View style={styles.card}>
+          <View style={styles.detailsCard}>
             <DetailRow label="Vehicle reg." value={transfer.vehicleReg} mono />
-            <View style={styles.divider} />
             <DetailRow label="Driver" value={`${transfer.driverName} · ${transfer.driverPhone}`} />
-            <View style={styles.divider} />
             <DetailRow label="Gate status" value={transfer.gateStatus} />
-            <View style={styles.divider} />
-            <DetailRow label="Thermal print" value={transfer.thermalPrintStatus} />
+            <DetailRow label="Thermal print" value={transfer.thermalPrintStatus} last />
           </View>
         </ScrollView>
 
@@ -135,13 +132,15 @@ function DetailRow({
   label,
   value,
   mono = false,
+  last = false,
 }: {
   label: string;
   value: string;
   mono?: boolean;
+  last?: boolean;
 }) {
   return (
-    <View style={styles.kvRow}>
+    <View style={[styles.kvRow, !last && styles.kvRowBorder]}>
       <Text style={styles.kvLabel}>{label}</Text>
       <Text style={[styles.kvValue, mono && styles.kvMono]} numberOfLines={1}>
         {value}
@@ -249,22 +248,35 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Palette.textPrimary,
   },
+  detailsCard: {
+    backgroundColor: Palette.bgSurface,
+    borderWidth: 1.5,
+    borderColor: Palette.borderDefault,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+  },
   kvRow: {
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
   },
+  kvRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.borderSubtle,
+  },
   kvLabel: {
     fontFamily: FontFamily.bodyRegular,
-    fontSize: 13,
+    fontSize: 14,
     color: Palette.textMuted,
   },
   kvValue: {
     flex: 1,
     textAlign: 'right',
     fontFamily: FontFamily.body,
-    fontSize: 13,
+    fontSize: 14,
     color: Palette.textPrimary,
   },
   kvMono: {

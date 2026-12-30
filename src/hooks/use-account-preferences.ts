@@ -2,24 +2,29 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { PickerOption } from '@/components/option-picker-modal';
+import type { AppRole } from '@/contexts/role-context';
 import {
   DEFAULT_USER_PROFILE,
   LANGUAGE_OPTIONS,
+  ROLE_PROFILES,
   SIGN_IN_BRANCH_OPTIONS,
 } from '@/data/account';
 
-const STORAGE_KEY = 'trendypass.account.v1';
+const STORAGE_KEY = 'trendypass.account.v2';
+
+type RoleSignInOverride = {
+  employeeId?: string;
+  branchId?: string;
+};
 
 export type StoredAccountState = {
-  employeeId: string;
-  branchId: string;
+  overrides: Partial<Record<AppRole, RoleSignInOverride>>;
   languageId: string;
   scanSoundEnabled: boolean;
 };
 
 const DEFAULT_STATE: StoredAccountState = {
-  employeeId: DEFAULT_USER_PROFILE.employeeId,
-  branchId: SIGN_IN_BRANCH_OPTIONS[0].id,
+  overrides: {},
   languageId: LANGUAGE_OPTIONS[0].id,
   scanSoundEnabled: true,
 };
@@ -37,14 +42,15 @@ export async function saveAccountState(patch: Partial<StoredAccountState>) {
   emit({ ...memoryState, ...patch });
 }
 
-export function getBranchShortName(branchId: string): string {
+export function getBranchShortName(branchId: string, fallback = DEFAULT_USER_PROFILE.branch): string {
+  if (branchId === 'all-branches') return 'All branches';
   const match = SIGN_IN_BRANCH_OPTIONS.find((item) => item.id === branchId);
-  if (!match) return DEFAULT_USER_PROFILE.branch;
+  if (!match) return fallback;
   const parts = match.label.split('–');
   return (parts[1] ?? match.label).trim();
 }
 
-export function useAccountPreferences() {
+export function useAccountPreferences(role: AppRole = 'gate') {
   const [state, setState] = useState<StoredAccountState>(memoryState);
 
   useEffect(() => {
@@ -57,15 +63,8 @@ export function useAccountPreferences() {
         if (!active || !raw) return;
         const parsed = JSON.parse(raw) as Partial<StoredAccountState>;
         memoryState = {
-          employeeId:
-            typeof parsed.employeeId === 'string' && parsed.employeeId.trim()
-              ? parsed.employeeId
-              : DEFAULT_STATE.employeeId,
-          branchId:
-            typeof parsed.branchId === 'string' &&
-            SIGN_IN_BRANCH_OPTIONS.some((item) => item.id === parsed.branchId)
-              ? parsed.branchId
-              : DEFAULT_STATE.branchId,
+          overrides:
+            parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {},
           languageId:
             typeof parsed.languageId === 'string' &&
             LANGUAGE_OPTIONS.some((item) => item.id === parsed.languageId)
@@ -86,10 +85,19 @@ export function useAccountPreferences() {
     };
   }, []);
 
+  const baseProfile = ROLE_PROFILES[role];
+  const roleOverride = state.overrides[role];
+  const employeeId = roleOverride?.employeeId?.trim() || baseProfile.employeeId;
+  const branchId =
+    roleOverride?.branchId &&
+    SIGN_IN_BRANCH_OPTIONS.some((item) => item.id === roleOverride.branchId)
+      ? roleOverride.branchId
+      : baseProfile.branchId;
+
   const language: PickerOption =
     LANGUAGE_OPTIONS.find((item) => item.id === state.languageId) ?? LANGUAGE_OPTIONS[0];
   const branch: PickerOption =
-    SIGN_IN_BRANCH_OPTIONS.find((item) => item.id === state.branchId) ?? SIGN_IN_BRANCH_OPTIONS[0];
+    SIGN_IN_BRANCH_OPTIONS.find((item) => item.id === branchId) ?? SIGN_IN_BRANCH_OPTIONS[0];
 
   const setLanguage = useCallback((option: PickerOption) => {
     emit({ ...memoryState, languageId: option.id });
@@ -99,18 +107,28 @@ export function useAccountPreferences() {
     emit({ ...memoryState, scanSoundEnabled: !memoryState.scanSoundEnabled });
   }, []);
 
-  const updateSignIn = useCallback((employeeId: string, branchOption: PickerOption) => {
-    emit({
-      ...memoryState,
-      employeeId: employeeId.trim() || DEFAULT_STATE.employeeId,
-      branchId: branchOption.id,
-    });
-  }, []);
+  const updateSignIn = useCallback(
+    (nextEmployeeId: string, branchOption: PickerOption, targetRole: AppRole = role) => {
+      const targetProfile = ROLE_PROFILES[targetRole];
+      emit({
+        ...memoryState,
+        overrides: {
+          ...memoryState.overrides,
+          [targetRole]: {
+            employeeId: nextEmployeeId.trim() || targetProfile.employeeId,
+            branchId: branchOption.id,
+          },
+        },
+      });
+    },
+    [role],
+  );
 
   return {
-    employeeId: state.employeeId,
+    profile: baseProfile,
+    employeeId,
     branch,
-    branchShortName: getBranchShortName(state.branchId),
+    branchShortName: getBranchShortName(branchId, baseProfile.branch),
     language,
     scanSoundEnabled: state.scanSoundEnabled,
     setLanguage,

@@ -79,6 +79,21 @@ test('result actions, home, shipments tabs, and scanner navigation', async ({ pa
 });
 
 test('persistent tab bar keeps active role layout and home target across shared tabs', async ({ page }) => {
+  await visit(page, '/');
+  await page.getByRole('tab', { name: 'Profile' }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByText('Sachini Fernando', { exact: true })).toBeVisible();
+  await expect(page.getByText('TRD-03814', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Scan', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Home' }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await visit(page, '/gate');
+  await page.getByRole('tab', { name: 'Profile' }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByText('Kasun Perera', { exact: true })).toBeVisible();
+  await expect(page.getByText('TRD-04217', { exact: true })).toBeVisible();
+
   await visit(page, '/receiving');
   await page.getByRole('tab', { name: 'Shipments' }).click();
   await expect(page).toHaveURL(/\/gate\/shipments$/);
@@ -88,6 +103,8 @@ test('persistent tab bar keeps active role layout and home target across shared 
   await expect(page.getByRole('button', { name: 'Scan', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Profile' }).click();
   await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByText('Ruwan Silva', { exact: true })).toBeVisible();
+  await expect(page.getByText('TRD-05109', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Scan', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Home' }).click();
   await expect(page).toHaveURL(/\/receiving$/);
@@ -95,13 +112,16 @@ test('persistent tab bar keeps active role layout and home target across shared 
   await visit(page, '/manager');
   await expect(page.getByRole('button', { name: 'Scan', exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Shipments' }).click();
-  await expect(page).toHaveURL(/\/gate\/shipments$/);
+  await expect(page).toHaveURL(/\/manager\/shipments$/);
+  await expect(page.getByText('TRF-2610-0411', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Scan', exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Alerts' }).click();
   await expect(page).toHaveURL(/\/manager\/alerts$/);
   await expect(page.getByRole('button', { name: 'Scan', exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Profile' }).click();
   await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByText('Dilani Perera', { exact: true })).toBeVisible();
+  await expect(page.getByText('TRD-01042', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Scan', exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Home' }).click();
   await expect(page).toHaveURL(/\/manager$/);

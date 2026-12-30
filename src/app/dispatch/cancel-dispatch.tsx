@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
-import { FieldLabel } from '@/components/form-field';
+import { FieldLabel, TextInputField } from '@/components/form-field';
 import { ScreenHeader } from '@/components/screen-header';
 import { FontFamily, Palette } from '@/constants/theme';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
@@ -84,16 +84,12 @@ export default function CancelDispatchScreen() {
             })}
           </View>
 
-          <View style={styles.section}>
-            <FieldLabel>Note for supervisor (optional)</FieldLabel>
-            <TextInput
-              value={note}
-              onChangeText={setNote}
-              placeholder="e.g. Recounted 580 pcs, issuing new pass..."
-              placeholderTextColor={Palette.textMuted}
-              style={styles.noteInput}
-            />
-          </View>
+          <TextInputField
+            label="Note for supervisor (optional)"
+            value={note}
+            onChangeText={setNote}
+            placeholder="e.g. Recounted 580 pcs, issuing new pass..."
+          />
 
           <View style={styles.warningBanner}>
             <Text style={styles.warningText}>
@@ -208,17 +204,6 @@ const styles = StyleSheet.create({
   reasonTextActive: {
     fontFamily: FontFamily.body,
     color: Palette.status.danger.fg,
-  },
-  noteInput: {
-    height: 46,
-    backgroundColor: Palette.bgSurface,
-    borderWidth: 1,
-    borderColor: Palette.borderDefault,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontFamily: FontFamily.bodyRegular,
-    fontSize: 14,
-    color: Palette.textPrimary,
   },
   warningBanner: {
     backgroundColor: Palette.status.warning.bg,

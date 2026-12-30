@@ -81,7 +81,7 @@ export default function PrintThermalPassScreen() {
               <View style={styles.receiptMeta}>
                 <Text style={styles.receiptId}>{transfer.id}</Text>
                 <Text style={styles.receiptRoute} numberOfLines={1}>
-                  Sewing › {transfer.destinationShort}
+                  Sewing → {transfer.destinationShort}
                 </Text>
                 <Text style={styles.receiptLine}>
                   {transfer.pieces.toLocaleString('en-US')} pcs · {transfer.bundles} bundles

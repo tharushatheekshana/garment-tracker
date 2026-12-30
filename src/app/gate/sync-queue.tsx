@@ -33,7 +33,7 @@ function SyncQueueScreen({ preview }: { preview?: 'offline' | 'synced' }) {
     <GateScreen
       offline={!state.online}
       previewTime={preview ? (allSynced ? '14:31' : '14:02') : undefined}
-      footerInset={allSynced ? 16 : 40}
+      footerInset={allSynced ? 24 : 40}
       footer={
         <View style={gateStyles.actions}>
           {state.message ? <Notice tone="warning">{state.message}</Notice> : null}
@@ -122,7 +122,6 @@ function SyncQueueScreen({ preview }: { preview?: 'offline' | 'synced' }) {
                   }
                   style={scan.status === 'synced' ? styles.muted : undefined}>
                   <ShipmentRowCard
-                    compact
                     id={scan.transferId}
                     subtitle={`${scan.kind} · ${scan.vehicle}${scan.quantity ? ` · ${scan.quantity}` : ''} · ${gateTime(scan.scannedAt)}`}
                     status={

@@ -92,6 +92,7 @@ export default function PassRejectedScreen() {
                       }
                       status="danger"
                       dot
+                      outlined
                     />
                   ),
                 },

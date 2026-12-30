@@ -9,7 +9,8 @@ import { ActionButton } from '@/components/action-button';
 import { OptionPickerModal } from '@/components/option-picker-modal';
 import { StatusChip } from '@/components/status-chip';
 import { FontFamily, Palette } from '@/constants/theme';
-import { DEFAULT_USER_PROFILE, LANGUAGE_OPTIONS } from '@/data/account';
+import { type AppRole, useRole } from '@/contexts/role-context';
+import { LANGUAGE_OPTIONS, ROLE_SWITCH_OPTIONS } from '@/data/account';
 import { useAccountPreferences } from '@/hooks/use-account-preferences';
 import { useGateQueue } from '@/hooks/use-gate-queue';
 
@@ -21,11 +22,20 @@ function formatCurrentClock(): string {
 }
 
 export default function ProfileScreen() {
-  const { employeeId, branchShortName, language, scanSoundEnabled, setLanguage, toggleScanSound } =
-    useAccountPreferences();
+  const { role, setRole } = useRole();
+  const {
+    profile,
+    employeeId,
+    branchShortName,
+    language,
+    scanSoundEnabled,
+    setLanguage,
+    toggleScanSound,
+  } = useAccountPreferences(role);
   const gateQueue = useGateQueue();
   const [cameraPermission] = useCameraPermissions();
 
+  const [rolePickerOpen, setRolePickerOpen] = useState(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [lastSyncedLabel, setLastSyncedLabel] = useState('11:41 · just now');
 
@@ -64,22 +74,22 @@ export default function ProfileScreen() {
             <Pressable
               onPress={() => router.push('/reset-password')}
               accessibilityRole="button"
-              accessibilityLabel={`${DEFAULT_USER_PROFILE.fullName}, ${employeeId}. Open account security and reset password.`}
+              accessibilityLabel={`${profile.fullName}, ${employeeId}. Open account security and reset password.`}
               style={({ pressed }) => [styles.identityCard, pressed && styles.cardPressed]}>
               <View style={styles.identityHeader}>
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{DEFAULT_USER_PROFILE.initials}</Text>
+                  <Text style={styles.avatarText}>{profile.initials}</Text>
                 </View>
                 <View style={styles.who}>
                   <Text style={styles.userName} numberOfLines={1}>
-                    {DEFAULT_USER_PROFILE.fullName}
+                    {profile.fullName}
                   </Text>
                   <Text style={styles.employeeCode} numberOfLines={1}>
                     {employeeId}
                   </Text>
                   <View style={styles.chips}>
-                    <StatusChip label={DEFAULT_USER_PROFILE.roleLabel} status="neutral" />
-                    <StatusChip label={DEFAULT_USER_PROFILE.shiftStatus} status="success" dot />
+                    <StatusChip label={profile.roleLabel} status="neutral" />
+                    <StatusChip label={profile.shiftStatus} status="success" dot />
                   </View>
                 </View>
               </View>
@@ -97,10 +107,10 @@ export default function ProfileScreen() {
                 </View>
                 <View style={styles.detailCol}>
                   <Text style={styles.fieldLabel} numberOfLines={1}>
-                    Gate
+                    {profile.stationLabel}
                   </Text>
                   <Text style={styles.detailValue} numberOfLines={1}>
-                    {DEFAULT_USER_PROFILE.gate}
+                    {profile.stationValue}
                   </Text>
                 </View>
                 <View style={styles.detailCol}>
@@ -108,40 +118,56 @@ export default function ProfileScreen() {
                     Shift
                   </Text>
                   <Text style={styles.detailValue} numberOfLines={1}>
-                    {DEFAULT_USER_PROFILE.shiftHours}
+                    {profile.shiftHours}
                   </Text>
                 </View>
               </View>
             </Pressable>
 
             <View style={styles.statsRow}>
-              <View style={styles.statCard}>
+              <Pressable
+                onPress={() => router.replace(profile.shipmentsRoute)}
+                accessibilityRole="button"
+                accessibilityLabel={`${profile.stats.primary.label}: ${profile.stats.primary.value}`}
+                style={({ pressed }) => [styles.statCard, pressed && styles.cardPressed]}>
                 <Text style={styles.fieldLabel} numberOfLines={1}>
-                  Scans today
+                  {profile.stats.primary.label}
                 </Text>
-                <Text style={styles.statValue}>{DEFAULT_USER_PROFILE.stats.scansToday}</Text>
-              </View>
-              <View style={styles.statCard}>
+                <Text style={styles.statValue}>{profile.stats.primary.value}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.replace(profile.shipmentsRoute)}
+                accessibilityRole="button"
+                accessibilityLabel={`${profile.stats.secondary.label}: ${profile.stats.secondary.value}`}
+                style={({ pressed }) => [styles.statCard, pressed && styles.cardPressed]}>
                 <Text style={styles.fieldLabel} numberOfLines={1}>
-                  This week
+                  {profile.stats.secondary.label}
                 </Text>
-                <Text style={styles.statValue}>{DEFAULT_USER_PROFILE.stats.thisWeek}</Text>
-              </View>
-              <View style={[styles.statCard, styles.statCardDanger]}>
+                <Text style={styles.statValue}>{profile.stats.secondary.value}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.replace('/manager/alerts')}
+                accessibilityRole="button"
+                accessibilityLabel={`${profile.stats.flagged.label}: ${profile.stats.flagged.value}`}
+                style={({ pressed }) => [
+                  styles.statCard,
+                  styles.statCardDanger,
+                  pressed && styles.cardPressed,
+                ]}>
                 <Text style={[styles.fieldLabel, styles.dangerText]} numberOfLines={1}>
-                  Flagged
+                  {profile.stats.flagged.label}
                 </Text>
                 <Text style={[styles.statValue, styles.dangerText]}>
-                  {DEFAULT_USER_PROFILE.stats.flagged}
+                  {profile.stats.flagged.value}
                 </Text>
-              </View>
+              </Pressable>
             </View>
 
             <View style={styles.section}>
               <Text style={styles.fieldLabel}>Device &amp; sync</Text>
               <View style={styles.listCard}>
                 <Pressable
-                  onPress={() => router.push('/gate/sync-queue')}
+                  onPress={() => router.push(profile.syncQueueRoute)}
                   accessibilityRole="button"
                   accessibilityLabel={`Connection: ${connectionLabel}. View sync queue.`}
                   style={({ pressed }) => [
@@ -163,32 +189,50 @@ export default function ProfileScreen() {
                   accessibilityLabel={`Last synced ${lastSyncedLabel}. Tap to sync now.`}
                   style={({ pressed }) => [
                     styles.listRow,
-                    styles.listRowBorder,
+                    profile.showCameraAccess && styles.listRowBorder,
                     pressed && styles.rowPressed,
                   ]}>
                   <Text style={styles.rowLabel}>Last synced</Text>
                   <Text style={styles.rowMutedValue}>{lastSyncedLabel}</Text>
                 </Pressable>
 
-                <Pressable
-                  onPress={() => {
-                    if (cameraDenied) router.push('/gate/camera-blocked');
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Camera access: ${cameraDenied ? 'Blocked' : 'Allowed'}`}
-                  style={({ pressed }) => [styles.listRow, pressed && cameraDenied && styles.rowPressed]}>
-                  <Text style={styles.rowLabel}>Camera access</Text>
-                  <StatusChip
-                    label={cameraDenied ? 'Blocked' : 'Allowed'}
-                    status={cameraDenied ? 'warning' : 'success'}
-                  />
-                </Pressable>
+                {profile.showCameraAccess ? (
+                  <Pressable
+                    onPress={() => {
+                      if (cameraDenied) router.push('/gate/camera-blocked');
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Camera access: ${cameraDenied ? 'Blocked' : 'Allowed'}`}
+                    style={({ pressed }) => [
+                      styles.listRow,
+                      pressed && cameraDenied && styles.rowPressed,
+                    ]}>
+                    <Text style={styles.rowLabel}>Camera access</Text>
+                    <StatusChip
+                      label={cameraDenied ? 'Blocked' : 'Allowed'}
+                      status={cameraDenied ? 'warning' : 'success'}
+                    />
+                  </Pressable>
+                ) : null}
               </View>
             </View>
 
             <View style={styles.section}>
               <Text style={styles.fieldLabel}>Preferences</Text>
               <View style={styles.listCard}>
+                <Pressable
+                  onPress={() => setRolePickerOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Active role: ${profile.roleLabel}. Switch role.`}
+                  style={({ pressed }) => [
+                    styles.listRow,
+                    styles.listRowBorder,
+                    pressed && styles.rowPressed,
+                  ]}>
+                  <Text style={styles.rowLabel}>Active role</Text>
+                  <Text style={styles.rowStrongValue}>{profile.roleLabel} ▾</Text>
+                </Pressable>
+
                 <Pressable
                   onPress={() => setLanguagePickerOpen(true)}
                   accessibilityRole="button"
@@ -205,11 +249,11 @@ export default function ProfileScreen() {
                 <Pressable
                   onPress={toggleScanSound}
                   accessibilityRole="switch"
-                  accessibilityLabel="Scan sound and vibration"
+                  accessibilityLabel={profile.soundPreferenceLabel}
                   aria-checked={scanSoundEnabled}
                   accessibilityState={{ checked: scanSoundEnabled }}
                   style={({ pressed }) => [styles.listRow, pressed && styles.rowPressed]}>
-                  <Text style={styles.rowLabel}>Scan sound &amp; vibration</Text>
+                  <Text style={styles.rowLabel}>{profile.soundPreferenceLabel}</Text>
                   <View
                     style={[
                       styles.toggleTrack,
@@ -230,6 +274,15 @@ export default function ProfileScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
+
+      <OptionPickerModal
+        visible={rolePickerOpen}
+        title="Active role"
+        options={ROLE_SWITCH_OPTIONS}
+        selectedId={role}
+        onSelect={(option) => setRole(option.id as AppRole)}
+        onClose={() => setRolePickerOpen(false)}
+      />
 
       <OptionPickerModal
         visible={languagePickerOpen}

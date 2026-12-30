@@ -43,9 +43,13 @@ export default function GateHomeScreen() {
                 Good morning, Kasun
               </Text>
             </View>
-            <View style={styles.avatar}>
+            <Pressable
+              onPress={() => router.replace('/profile')}
+              accessibilityRole="button"
+              accessibilityLabel="Open Kasun Perera profile"
+              style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
               <Text style={styles.avatarText}>KP</Text>
-            </View>
+            </Pressable>
           </View>
 
           <View style={styles.chips}>
@@ -92,7 +96,7 @@ export default function GateHomeScreen() {
             {GATE_STATS.map(({ label, value, danger, route }) => (
               <Pressable
                 key={label}
-                onPress={() => router.push(route)}
+                onPress={() => router.replace(route)}
                 accessibilityRole="button"
                 accessibilityLabel={`${label}: ${value}`}
                 style={({ pressed }) => [
@@ -111,7 +115,7 @@ export default function GateHomeScreen() {
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>RECENT AT THIS GATE</Text>
             <Pressable
-              onPress={() => router.push('/gate/shipments')}
+              onPress={() => router.replace('/gate/shipments')}
               accessibilityRole="link"
               hitSlop={8}>
               <Text style={styles.seeAll}>See all</Text>
@@ -166,7 +170,7 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontFamily: FontFamily.display,
-    fontSize: 26,
+    fontSize: 24,
     color: Palette.textPrimary,
   },
   avatar: {

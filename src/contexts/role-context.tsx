@@ -14,7 +14,7 @@ function roleForHomePathname(pathname: string): AppRole | null {
   if (pathname === '/' || pathname === '/index') return 'dispatch';
   if (pathname === '/gate') return 'gate';
   if (pathname === '/receiving') return 'receiving';
-  if (pathname === '/manager') return 'manager';
+  if (pathname === '/manager' || pathname === '/manager/shipments') return 'manager';
   return null;
 }
 

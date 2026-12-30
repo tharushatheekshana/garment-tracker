@@ -56,7 +56,11 @@ function activeTabForPathname(pathname: string): TabName | null {
   ) {
     return 'Home';
   }
-  if (pathname === '/dispatch/my-dispatches' || pathname === '/gate/shipments') {
+  if (
+    pathname === '/dispatch/my-dispatches' ||
+    pathname === '/gate/shipments' ||
+    pathname === '/manager/shipments'
+  ) {
     return 'Shipments';
   }
   if (pathname === '/manager/alerts') {
@@ -122,7 +126,7 @@ export function TabBar({
             <Pressable
               key={tab.label}
               onPress={() => onTabPress?.(tab.label)}
-              style={styles.item}
+              style={({ pressed }) => [styles.item, pressed && !isSelected && styles.itemPressed]}
               accessibilityRole="tab"
               aria-selected={isSelected}
               accessibilityState={{ selected: isSelected }}>
@@ -156,7 +160,12 @@ export function PersistentTabBar() {
       return;
     }
     if (tab === 'Shipments') {
-      const target = role === 'dispatch' ? '/dispatch/my-dispatches' : '/gate/shipments';
+      const target =
+        role === 'dispatch'
+          ? '/dispatch/my-dispatches'
+          : role === 'manager'
+            ? '/manager/shipments'
+            : '/gate/shipments';
       if (pathname !== target) router.replace(target);
       return;
     }
@@ -218,6 +227,7 @@ const styles = StyleSheet.create({
     maxWidth: 600,
   },
   item: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  itemPressed: { opacity: 0.72 },
   indicator: {
     position: 'absolute',
     top: -8,

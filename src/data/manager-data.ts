@@ -2,6 +2,19 @@ import type { PickerOption } from '@/components/option-picker-modal';
 import type { ChipStatus } from '@/components/status-chip';
 
 export type AlertBucket = 'open' | 'investigating' | 'resolved';
+export type ManagerShipmentFilter = 'all' | 'in-transit' | 'issues';
+
+export type ManagerShipmentItem = {
+  id: string;
+  branch: string;
+  bucket: 'in-transit' | 'issues' | 'received';
+  subtitle: string;
+  vehicleReg: string;
+  status: ChipStatus;
+  statusLabel: string;
+  statusDot?: boolean;
+  target: 'shipment-detail' | 'investigate';
+};
 
 export type ManagerAlert = {
   id: string;
@@ -65,9 +78,84 @@ export type ManagedShipment = {
 
 // shortcut: static sample data matching the Figma Logistics Manager mocks; replace with APIs.
 export const MANAGER_KPI_ROW_1 = [
-  { label: 'In transit', value: '6', subtext: '7,240 pcs on road', route: '/manager/shipment-detail' as const },
-  { label: 'Received today', value: '16', subtext: '17,140 pcs', route: '/manager/shipment-detail' as const },
+  { label: 'In transit', value: '6', subtext: '7,240 pcs on road', route: '/manager/shipments' as const },
+  { label: 'Received today', value: '16', subtext: '17,140 pcs', route: '/manager/shipments' as const },
 ] as const;
+
+export const MANAGER_SHIPMENT_STATS = [
+  { label: 'On road', value: '7,240', status: 'info' as const, filter: 'in-transit' as const },
+  { label: 'Received', value: '16', status: 'success' as const, filter: 'all' as const },
+  { label: 'Issues', value: '3', status: 'danger' as const, filter: 'issues' as const },
+] as const;
+
+export const OVERDUE_HIGHLIGHT_SHIPMENT = {
+  id: 'TRF-2610-0411',
+  branch: 'kandy',
+  route: 'Washing Katunayake to Finishing Kandy · CP-6630',
+  vehicleReg: 'CP-6630',
+  statusLabel: 'Overdue +55m',
+  leftSummary: 'Left 08:45 · 1,200 pcs',
+  etaSummary: 'Expected 10:35 · 78%',
+  progressPercent: 78,
+} as const;
+
+export const MANAGER_SHIPMENTS_LIST: readonly ManagerShipmentItem[] = [
+  {
+    id: 'TRF-2610-0420',
+    branch: 'katunayake',
+    bucket: 'in-transit',
+    subtitle: 'Biyagama → Katunayake · 1,800',
+    vehicleReg: 'CP-1184',
+    status: 'info',
+    statusLabel: 'In transit',
+    statusDot: true,
+    target: 'shipment-detail',
+  },
+  {
+    id: 'TRF-2610-0418',
+    branch: 'katunayake',
+    bucket: 'issues',
+    subtitle: 'Biyagama → Katunayake · −20 pcs',
+    vehicleReg: 'WP LB-4521',
+    status: 'danger',
+    statusLabel: 'Short −20',
+    statusDot: true,
+    target: 'investigate',
+  },
+  {
+    id: 'TRF-2610-0416',
+    branch: 'ja-ela',
+    bucket: 'in-transit',
+    subtitle: 'Biyagama → Embroidery · 600',
+    vehicleReg: 'WP NB-7810',
+    status: 'info',
+    statusLabel: 'In transit',
+    statusDot: false,
+    target: 'shipment-detail',
+  },
+  {
+    id: 'TRF-2610-0415',
+    branch: 'biyagama',
+    bucket: 'received',
+    subtitle: 'Embroidery → Biyagama · 800/800',
+    vehicleReg: 'LH-8890',
+    status: 'success',
+    statusLabel: 'Received',
+    statusDot: false,
+    target: 'shipment-detail',
+  },
+  {
+    id: 'TRF-2610-0402',
+    branch: 'biyagama',
+    bucket: 'issues',
+    subtitle: 'Ja-Ela → Biyagama · +6 pcs',
+    vehicleReg: 'WP NB-7810',
+    status: 'danger',
+    statusLabel: 'Excess +6',
+    statusDot: false,
+    target: 'investigate',
+  },
+];
 
 export const MANAGER_KPI_ROW_2 = [
   { label: 'Open issues', value: '3', subtext: '−26 pcs net', danger: true, route: '/manager/alerts' as const },
@@ -331,6 +419,78 @@ const MANAGED_SHIPMENTS: readonly ManagedShipment[] = [
         title: 'Arrival & count',
         subtitle: 'Finishing Plant – Kandy',
         state: 'pending-end',
+      },
+    ],
+  },
+  {
+    id: 'TRF-2610-0416',
+    routeShort: 'Biyagama → Embroidery Sub.',
+    statusLabel: 'In transit',
+    status: 'info',
+    progressPercent: 45,
+    leftTime: 'Left 10:15',
+    etaSummary: 'ETA 11:45 · 45%',
+    style: 'ST-7804 Charcoal',
+    bundles: 12,
+    vehicleReg: 'WP NB-7810',
+    driverName: 'Kamal Silva',
+    driverPhone: '071 845 2290',
+    timeline: [
+      {
+        title: 'Created · 600 pcs',
+        subtitle: 'S. Fernando · Dispatch · 10:05',
+        state: 'done',
+      },
+      {
+        title: 'Gate exit',
+        subtitle: 'K. Perera · Main Gate · 10:15',
+        state: 'done',
+      },
+      {
+        title: 'In transit',
+        subtitle: 'On schedule · ETA 11:45',
+        state: 'info',
+      },
+      {
+        title: 'Arrival & count',
+        subtitle: 'Embroidery Sub. – Ja-Ela',
+        state: 'pending-end',
+      },
+    ],
+  },
+  {
+    id: 'TRF-2610-0415',
+    routeShort: 'Embroidery Sub. → Biyagama',
+    statusLabel: 'Received',
+    status: 'success',
+    progressPercent: 100,
+    leftTime: 'Left 08:10',
+    etaSummary: 'Received 09:20 · 100%',
+    style: 'ST-7715 White',
+    bundles: 16,
+    vehicleReg: 'LH-8890',
+    driverName: 'P. Kumara',
+    driverPhone: '077 512 3340',
+    timeline: [
+      {
+        title: 'Created · 800 pcs',
+        subtitle: 'P. Kumara · Embroidery Sub. · 08:00',
+        state: 'done',
+      },
+      {
+        title: 'Gate exit',
+        subtitle: 'M. Jayasuriya · Ja-Ela Gate · 08:10',
+        state: 'done',
+      },
+      {
+        title: 'Gate entry',
+        subtitle: 'K. Perera · Main Gate · 09:14',
+        state: 'done',
+      },
+      {
+        title: 'Received · 800/800 pcs',
+        subtitle: 'R. Silva · Sewing Biyagama · 09:20',
+        state: 'done',
       },
     ],
   },

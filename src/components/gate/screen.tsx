@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily, Palette } from '@/constants/theme';
 
 // Mock system chrome is deliberately limited to explicit Figma previews on web.
-export function GateScreen({ children, footer, previewTime, offline = false, footerInset = 16, showHomeIndicator = true }: {
+export function GateScreen({ children, footer, previewTime, offline = false, footerInset = 24, showHomeIndicator = true }: {
   children: ReactNode; footer?: ReactNode; previewTime?: string; offline?: boolean; footerInset?: number; showHomeIndicator?: boolean;
 }) {
   const insets = useSafeAreaInsets();

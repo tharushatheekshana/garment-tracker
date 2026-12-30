@@ -17,18 +17,26 @@ import { ActionButton } from '@/components/action-button';
 import { SelectField, TextInputField } from '@/components/form-field';
 import { OptionPickerModal, type PickerOption } from '@/components/option-picker-modal';
 import { FontFamily, Palette } from '@/constants/theme';
-import { DEFAULT_USER_PROFILE, SIGN_IN_BRANCH_OPTIONS } from '@/data/account';
+import { useRole } from '@/contexts/role-context';
+import { SIGN_IN_BRANCH_OPTIONS } from '@/data/account';
 import { useAccountPreferences } from '@/hooks/use-account-preferences';
 
 export default function SignInScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { updateSignIn } = useAccountPreferences();
+  const { role } = useRole();
+  const {
+    profile,
+    employeeId: initialEmployeeId,
+    branch: initialBranch,
+    updateSignIn,
+  } = useAccountPreferences(role);
 
-  const [employeeId, setEmployeeId] = useState(DEFAULT_USER_PROFILE.employeeId);
+  const [employeeId, setEmployeeId] = useState(initialEmployeeId);
   const [password, setPassword] = useState('TRD#pass26');
   const [showPassword, setShowPassword] = useState(false);
-  const [branch, setBranch] = useState<PickerOption>(SIGN_IN_BRANCH_OPTIONS[0]);
+  const [branch, setBranch] = useState<PickerOption>(initialBranch);
   const [branchPickerOpen, setBranchPickerOpen] = useState(false);
+  const [forgotHint, setForgotHint] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSignIn = () => {
@@ -42,8 +50,8 @@ export default function SignInScreen() {
       return;
     }
     setError(null);
-    updateSignIn(trimmedId, branch);
-    router.replace('/gate');
+    updateSignIn(trimmedId, branch, role);
+    router.replace(profile.homeRoute);
   };
 
   return (
@@ -128,6 +136,25 @@ export default function SignInScreen() {
                 />
               }
             />
+
+            <View style={styles.forgotRow}>
+              <Pressable
+                onPress={() => setForgotHint((prev) => !prev)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Forgot password"
+                style={({ pressed }) => [pressed && styles.pressed]}>
+                <Text style={styles.forgotLink}>Forgot password?</Text>
+              </Pressable>
+            </View>
+
+            {forgotHint && (
+              <View style={styles.forgotBanner}>
+                <Text style={styles.forgotBannerText}>
+                  Contact your Site Admin with your Employee ID to receive a one-time reset code.
+                </Text>
+              </View>
+            )}
 
             {error && (
               <Text accessibilityLiveRegion="polite" style={styles.errorText}>
@@ -220,6 +247,30 @@ const styles = StyleSheet.create({
   buildingIcon: {
     width: 20,
     height: 20,
+  },
+  forgotRow: {
+    paddingTop: 14,
+    alignItems: 'flex-end',
+  },
+  forgotLink: {
+    fontFamily: FontFamily.body,
+    fontSize: 13,
+    lineHeight: 16,
+    color: Palette.textSecondary,
+    textDecorationLine: 'underline',
+  },
+  forgotBanner: {
+    marginTop: 12,
+    backgroundColor: Palette.status.info.bg,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  forgotBannerText: {
+    fontFamily: FontFamily.body,
+    fontSize: 13,
+    lineHeight: 16,
+    color: Palette.status.info.fg,
   },
   pressed: {
     opacity: 0.7,

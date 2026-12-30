@@ -31,9 +31,13 @@ export default function DispatchHomeScreen() {
                 Good morning, Sachini
               </Text>
             </View>
-            <View style={styles.avatar}>
+            <Pressable
+              onPress={() => router.replace('/profile')}
+              accessibilityRole="button"
+              accessibilityLabel="Open Sachini Fernando profile"
+              style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.85 }]}>
               <Text style={styles.avatarText}>SF</Text>
-            </View>
+            </Pressable>
           </View>
 
           <View style={styles.chips}>
@@ -79,7 +83,7 @@ export default function DispatchHomeScreen() {
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Today&apos;s dispatches</Text>
               <Pressable
-                onPress={() => router.push('/dispatch/my-dispatches')}
+                onPress={() => router.replace('/dispatch/my-dispatches')}
                 accessibilityRole="link"
                 hitSlop={8}>
                 <Text style={styles.seeAll}>See all</Text>

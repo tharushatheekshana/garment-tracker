@@ -221,12 +221,12 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontFamily: FontFamily.display,
-    fontSize: 30,
+    fontSize: 28,
     letterSpacing: 0.3,
     color: Palette.textPrimary,
   },
   subheading: {
-    fontFamily: FontFamily.bodySemiBold,
+    fontFamily: FontFamily.bodyRegular,
     fontSize: 13,
     color: Palette.textMuted,
   },

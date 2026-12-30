@@ -98,7 +98,7 @@ export default function ShareDigitalPassScreen() {
               <StatusChip label={transfer.statusLabel} status="neutral" />
             </View>
             <Text style={styles.passRoute}>
-              {transfer.origin} › {transfer.destinationShort}
+              {transfer.origin} → {transfer.destinationShort}
             </Text>
             <Text style={styles.passMeta}>
               {transfer.pieces.toLocaleString('en-US')} pcs · {transfer.bundles} bundles ·{' '}

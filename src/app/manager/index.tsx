@@ -25,9 +25,13 @@ export default function ManagerHomeScreen() {
                 Good morning, Dilani
               </Text>
             </View>
-            <View style={styles.avatar}>
+            <Pressable
+              onPress={() => router.replace('/profile')}
+              accessibilityRole="button"
+              accessibilityLabel="Open Dilani Perera profile"
+              style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
               <Text style={styles.avatarText}>DP</Text>
-            </View>
+            </Pressable>
           </View>
 
           <View style={styles.chips}>
@@ -45,7 +49,7 @@ export default function ManagerHomeScreen() {
               {MANAGER_KPI_ROW_1.map((card) => (
                 <Pressable
                   key={card.label}
-                  onPress={() => router.push(card.route)}
+                  onPress={() => router.replace(card.route)}
                   accessibilityRole="button"
                   accessibilityLabel={`${card.label}: ${card.value}, ${card.subtext}`}
                   style={({ pressed }) => [styles.kpiCard, pressed && styles.pressed]}>
@@ -66,7 +70,7 @@ export default function ManagerHomeScreen() {
               {MANAGER_KPI_ROW_2.map((card) => (
                 <Pressable
                   key={card.label}
-                  onPress={() => router.push(card.route)}
+                  onPress={() => router.replace(card.route)}
                   accessibilityRole="button"
                   accessibilityLabel={`${card.label}: ${card.value}, ${card.subtext}`}
                   style={({ pressed }) => [
@@ -96,7 +100,7 @@ export default function ManagerHomeScreen() {
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Needs attention</Text>
               <Pressable
-                onPress={() => router.push('/manager/alerts')}
+                onPress={() => router.replace('/manager/alerts')}
                 accessibilityRole="link"
                 hitSlop={8}>
                 <Text style={styles.seeAll}>See all</Text>

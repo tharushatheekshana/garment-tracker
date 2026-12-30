@@ -1,10 +1,19 @@
 import type { PickerOption } from '@/components/option-picker-modal';
+import type { AppRole } from '@/contexts/role-context';
 
 export const SIGN_IN_BRANCH_OPTIONS: readonly PickerOption[] = [
   { id: 'sewing-biyagama', label: 'Sewing Plant – Biyagama' },
   { id: 'washing-katunayake', label: 'Washing Plant – Katunayake' },
   { id: 'finishing-kandy', label: 'Finishing Plant – Kandy' },
   { id: 'embroidery-biyagama', label: 'Embroidery Sub. – Biyagama' },
+  { id: 'all-branches', label: 'All branches – HQ' },
+];
+
+export const ROLE_SWITCH_OPTIONS: readonly PickerOption[] = [
+  { id: 'dispatch', label: 'Dispatch Officer' },
+  { id: 'gate', label: 'Gate Security' },
+  { id: 'receiving', label: 'Receiving Officer' },
+  { id: 'manager', label: 'Logistics Manager' },
 ];
 
 export const LANGUAGE_OPTIONS: readonly PickerOption[] = [
@@ -13,38 +22,132 @@ export const LANGUAGE_OPTIONS: readonly PickerOption[] = [
   { id: 'ta', label: 'தமிழ்' },
 ];
 
+export type ProfileStat = {
+  label: string;
+  value: number;
+};
+
 export type UserProfile = {
+  role: AppRole;
   initials: string;
   fullName: string;
   employeeId: string;
   roleLabel: string;
   shiftStatus: string;
+  branchId: string;
   branch: string;
-  gate: string;
+  stationLabel: string;
+  stationValue: string;
   shiftHours: string;
+  syncQueueRoute: '/dispatch/offline-queue' | '/gate/sync-queue';
+  shipmentsRoute: '/dispatch/my-dispatches' | '/gate/shipments';
+  homeRoute: '/' | '/gate' | '/receiving' | '/manager';
+  showCameraAccess: boolean;
+  soundPreferenceLabel: string;
   stats: {
-    scansToday: number;
-    thisWeek: number;
-    flagged: number;
+    primary: ProfileStat;
+    secondary: ProfileStat;
+    flagged: ProfileStat;
   };
 };
 
-// shortcut: static default account matching the Figma mock; replace with auth/profile API.
-export const DEFAULT_USER_PROFILE: UserProfile = {
-  initials: 'KP',
-  fullName: 'Kasun Perera',
-  employeeId: 'TRD-04217',
-  roleLabel: 'Gate Security',
-  shiftStatus: 'On shift',
-  branch: 'Biyagama',
-  gate: 'Main Gate',
-  shiftHours: '06:00 – 14:00',
-  stats: {
-    scansToday: 23,
-    thisWeek: 118,
-    flagged: 1,
+// shortcut: static role accounts matching the Figma mocks; replace with auth/profile API.
+export const ROLE_PROFILES: Record<AppRole, UserProfile> = {
+  dispatch: {
+    role: 'dispatch',
+    initials: 'SF',
+    fullName: 'Sachini Fernando',
+    employeeId: 'TRD-03814',
+    roleLabel: 'Dispatch Officer',
+    shiftStatus: 'On shift',
+    branchId: 'sewing-biyagama',
+    branch: 'Biyagama',
+    stationLabel: 'Station',
+    stationValue: 'Dispatch Bay',
+    shiftHours: '06:00 – 14:00',
+    syncQueueRoute: '/dispatch/offline-queue',
+    shipmentsRoute: '/dispatch/my-dispatches',
+    homeRoute: '/',
+    showCameraAccess: true,
+    soundPreferenceLabel: 'Scan sound & vibration',
+    stats: {
+      primary: { label: 'Dispatches', value: 6 },
+      secondary: { label: 'This month', value: 42 },
+      flagged: { label: 'Flagged', value: 1 },
+    },
+  },
+  gate: {
+    role: 'gate',
+    initials: 'KP',
+    fullName: 'Kasun Perera',
+    employeeId: 'TRD-04217',
+    roleLabel: 'Gate Security',
+    shiftStatus: 'On shift',
+    branchId: 'sewing-biyagama',
+    branch: 'Biyagama',
+    stationLabel: 'Gate',
+    stationValue: 'Main Gate',
+    shiftHours: '06:00 – 14:00',
+    syncQueueRoute: '/gate/sync-queue',
+    shipmentsRoute: '/gate/shipments',
+    homeRoute: '/gate',
+    showCameraAccess: true,
+    soundPreferenceLabel: 'Scan sound & vibration',
+    stats: {
+      primary: { label: 'Scans today', value: 23 },
+      secondary: { label: 'This week', value: 118 },
+      flagged: { label: 'Flagged', value: 1 },
+    },
+  },
+  receiving: {
+    role: 'receiving',
+    initials: 'RS',
+    fullName: 'Ruwan Silva',
+    employeeId: 'TRD-05109',
+    roleLabel: 'Receiving',
+    shiftStatus: 'On shift',
+    branchId: 'washing-katunayake',
+    branch: 'Katunayake',
+    stationLabel: 'Bay',
+    stationValue: 'Receiving Bay',
+    shiftHours: '06:00 – 14:00',
+    syncQueueRoute: '/gate/sync-queue',
+    shipmentsRoute: '/gate/shipments',
+    homeRoute: '/receiving',
+    showCameraAccess: true,
+    soundPreferenceLabel: 'Scan sound & vibration',
+    stats: {
+      primary: { label: 'Arrived today', value: 3 },
+      secondary: { label: 'This week', value: 47 },
+      flagged: { label: 'Flagged', value: 1 },
+    },
+  },
+  manager: {
+    role: 'manager',
+    initials: 'DP',
+    fullName: 'Dilani Perera',
+    employeeId: 'TRD-01042',
+    roleLabel: 'Logistics Manager',
+    shiftStatus: 'Live',
+    branchId: 'all-branches',
+    branch: 'All branches',
+    stationLabel: 'Scope',
+    stationValue: '4 branches',
+    shiftHours: '08:00 – 17:00',
+    syncQueueRoute: '/gate/sync-queue',
+    shipmentsRoute: '/gate/shipments',
+    homeRoute: '/manager',
+    showCameraAccess: false,
+    soundPreferenceLabel: 'Alert sound & vibration',
+    stats: {
+      primary: { label: 'In transit', value: 6 },
+      secondary: { label: 'Received', value: 16 },
+      flagged: { label: 'Open issues', value: 3 },
+    },
   },
 };
+
+export const DEFAULT_USER_PROFILE: UserProfile = ROLE_PROFILES.gate;
 
 export type PasswordStrengthLevel = 'empty' | 'weak' | 'fair' | 'strong' | 'very-strong';
 
