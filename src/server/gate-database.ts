@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { shipmentSamples } from '../data/gate-samples';
 import type {
   DemoPassesResponse,
+  GateSummary,
   ManualLookupAuditEntry,
   ManualLookupResponse,
   ScanMode,
@@ -16,7 +17,7 @@ import type {
   ShipmentList,
   ShipmentStatus,
 } from '../types/gate';
-import { matchesShipment } from '../utils/gate-format';
+import { gateDay, matchesShipment } from '../utils/gate-format';
 
 function normalizeVehicle(value: string) {
   return value.replace(/\s/g, '').toUpperCase();
@@ -83,6 +84,69 @@ export class GateDatabase {
         received: all.filter(item => item.status === 'received').length,
         flagged: all.filter(item => item.status === 'flagged').length,
       },
+    };
+  }
+  summary(day?: string): GateSummary {
+    const targetDay = day?.trim() || gateDay(new Date());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDay)) {
+      throw new GateError('Day must use YYYY-MM-DD format.', 400);
+    }
+    const allShipments = this.db
+      .prepare('SELECT data FROM shipments')
+      .all()
+      .map((row) => JSON.parse(String(row.data)) as Shipment);
+    const allScans = this.db
+      .prepare('SELECT result FROM scans')
+      .all()
+      .map((row) => JSON.parse(String(row.result)) as ScanResult);
+    const auditDates = this.db
+      .prepare('SELECT created_at FROM manual_lookup_audit')
+      .all()
+      .map((row) => String(row.created_at));
+    const pendingRow = this.db
+      .prepare('SELECT COUNT(*) AS count FROM notifications WHERE delivered_at IS NULL')
+      .get();
+
+    const outIds = new Set<string>();
+    const inIds = new Set<string>();
+    let rejectedToday = 0;
+
+    for (const scan of allScans) {
+      if (!scan.recordedAt || gateDay(scan.recordedAt) !== targetDay) continue;
+      if (scan.outcome === 'released') outIds.add(scan.transferId);
+      else if (scan.outcome === 'admitted') inIds.add(scan.transferId);
+      else if (scan.outcome === 'rejected') rejectedToday++;
+    }
+    for (const shipment of allShipments) {
+      if (shipment.departed && Number.isFinite(Date.parse(shipment.departed)) && gateDay(shipment.departed) === targetDay) {
+        outIds.add(shipment.id);
+      }
+      if (shipment.arrivedAt && Number.isFinite(Date.parse(shipment.arrivedAt)) && gateDay(shipment.arrivedAt) === targetDay) {
+        inIds.add(shipment.id);
+      }
+    }
+
+    const totals = {
+      total: allShipments.length,
+      awaitingExit: allShipments.filter((s) => s.status === 'awaiting-exit').length,
+      inTransit: allShipments.filter((s) => s.status === 'in-transit').length,
+      arrived: allShipments.filter((s) => s.status === 'arrived').length,
+      received: allShipments.filter((s) => s.status === 'received').length,
+      flagged: allShipments.filter((s) => s.status === 'flagged').length,
+      voided: allShipments.filter((s) => s.status === 'voided').length,
+    };
+
+    const manualLookupsToday = auditDates.filter((ts) => Number.isFinite(Date.parse(ts)) && gateDay(ts) === targetDay).length;
+
+    return {
+      day: targetDay,
+      outToday: outIds.size,
+      inToday: inIds.size,
+      flagged: totals.flagged + rejectedToday,
+      rejectedToday,
+      manualLookupsToday,
+      pendingNotifications: Number(pendingRow?.count ?? 0),
+      totals,
     };
   }
   signPass(id: string, expires = Date.now() + 86400000) {
