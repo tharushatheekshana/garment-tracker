@@ -28,6 +28,23 @@ export async function parseScan(request: Request): Promise<ScanRequest> {
     typeof body.token !== 'string' || body.token.length < 1 || body.token.length > 2048 ||
     typeof body.vehicle !== 'string' || !/^[a-zA-Z0-9 -]{3,24}$/.test(body.vehicle) ||
     typeof body.scannedAt !== 'string' || !Number.isFinite(Date.parse(body.scannedAt))) throw new GateError('Provide a scan ID, pass, vehicle plate, and scan time.');
+  if (body.mode !== undefined && body.mode !== 'exit' && body.mode !== 'entry') {
+    throw new GateError('Scan mode must be "exit" or "entry".');
+  }
+  if (body.sealNumber !== undefined && (typeof body.sealNumber !== 'string' || !/^[a-zA-Z0-9# -]{1,32}$/.test(body.sealNumber.trim()))) {
+    throw new GateError('Seal number must be 1–32 alphanumeric characters.');
+  }
+  if (body.sealIntact !== undefined && typeof body.sealIntact !== 'boolean') {
+    throw new GateError('sealIntact must be a boolean.');
+  }
+  if (body.gate !== undefined && (typeof body.gate !== 'string' || body.gate.trim().length < 1 || body.gate.trim().length > 100)) {
+    throw new GateError('Gate name must be 1–100 characters.');
+  }
   if (request.headers.get('Idempotency-Key') !== body.id) throw new GateError('Idempotency key must match the scan ID.');
-  return { id: body.id, token: body.token, vehicle: body.vehicle, scannedAt: body.scannedAt };
+  const scan: ScanRequest = { id: body.id, token: body.token, vehicle: body.vehicle, scannedAt: body.scannedAt };
+  if (body.mode) scan.mode = body.mode;
+  if (typeof body.sealNumber === 'string') scan.sealNumber = body.sealNumber.trim();
+  if (typeof body.sealIntact === 'boolean') scan.sealIntact = body.sealIntact;
+  if (typeof body.gate === 'string') scan.gate = body.gate.trim();
+  return scan;
 }

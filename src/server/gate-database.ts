@@ -5,8 +5,23 @@ import { dirname, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { shipmentSamples } from '../data/gate-samples';
-import type { ScanRequest, ScanResult, Shipment, ShipmentList } from '../types/gate';
+import type {
+  DemoPassesResponse,
+  ScanMode,
+  ScanRequest,
+  ScanResult,
+  Shipment,
+  ShipmentList,
+} from '../types/gate';
 import { matchesShipment } from '../utils/gate-format';
+
+function normalizeVehicle(value: string) {
+  return value.replace(/\s/g, '').toUpperCase();
+}
+
+function normalizeSeal(value: string) {
+  return value.replace(/[#\s-]/g, '').toUpperCase();
+}
 
 export class GateError extends Error {
   status: number;
@@ -73,8 +88,30 @@ export class GateDatabase {
     if (!row) throw new GateError('Scan not found.', 404);
     return JSON.parse(String(row.result));
   }
+  voidPass(transferId: string) {
+    const normalized = transferId.trim().toUpperCase();
+    const row = this.db.prepare('SELECT data FROM shipments WHERE id = ?').get(normalized);
+    if (!row) throw new GateError('Transfer pass not found.', 404);
+    const shipment = JSON.parse(String(row.data)) as Shipment;
+    const updated: Shipment = { ...shipment, status: 'voided', voidedAt: new Date().toISOString() };
+    this.putShipment(updated);
+    return updated;
+  }
   recordScan(input: ScanRequest): ScanResult {
-    const fingerprint = createHash('sha256').update(JSON.stringify([input.token, input.vehicle, input.scannedAt])).digest('hex');
+    const mode: ScanMode = input.mode ?? 'exit';
+    const fingerprint = createHash('sha256')
+      .update(
+        JSON.stringify([
+          input.token,
+          input.vehicle,
+          input.scannedAt,
+          mode,
+          input.sealNumber ?? null,
+          input.sealIntact ?? null,
+          input.gate ?? null,
+        ]),
+      )
+      .digest('hex');
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const existing = this.db.prepare('SELECT fingerprint, result FROM scans WHERE id = ?').get(input.id);
@@ -88,35 +125,111 @@ export class GateDatabase {
       const shipment: Shipment | undefined = row ? JSON.parse(String(row.data)) : undefined;
       const now = new Date().toISOString();
       const result: ScanResult = {
-        scanId: input.id, transferId: transferId ?? 'Unrecognized pass', vehicle: input.vehicle,
-        recordedAt: now, outcome: 'rejected', signature: transferId ? 'valid' : 'invalid',
-        reason: 'invalid-pass', shipment, notificationRecorded: true,
+        scanId: input.id,
+        transferId: transferId ?? 'Unrecognized pass',
+        mode,
+        vehicle: input.vehicle,
+        recordedAt: now,
+        outcome: 'rejected',
+        signature: transferId ? 'valid' : 'invalid',
+        reason: 'invalid-pass',
+        shipment,
+        notificationRecorded: true,
       };
       if (shipment) {
-        if (shipment.status !== 'awaiting-exit') {
-          result.reason = 'already-exited'; result.firstExit = shipment.departed;
-        } else if (shipment.vehicle.replace(/\s/g, '').toUpperCase() !== input.vehicle.replace(/\s/g, '').toUpperCase()) {
+        if (shipment.status === 'voided') {
+          result.reason = 'voided-pass';
+        } else if (mode === 'entry') {
+          if (shipment.status === 'arrived' || shipment.status === 'received') {
+            result.reason = 'already-arrived';
+            result.firstExit = shipment.departed;
+            result.arrivedAt = shipment.arrivedAt;
+          } else if (shipment.status !== 'in-transit') {
+            result.reason = 'not-in-transit';
+          } else if (normalizeVehicle(shipment.vehicle) !== normalizeVehicle(input.vehicle)) {
+            result.reason = 'vehicle-mismatch';
+          } else if (
+            input.sealIntact === false ||
+            (shipment.sealNumber &&
+              input.sealNumber &&
+              normalizeSeal(shipment.sealNumber) !== normalizeSeal(input.sealNumber))
+          ) {
+            result.reason = 'seal-mismatch';
+            result.sealVerified = false;
+          } else {
+            result.outcome = 'admitted';
+            result.sealVerified = true;
+            result.arrivedAt = now;
+            delete result.reason;
+            result.shipment = {
+              ...shipment,
+              status: 'arrived',
+              arrivedAt: now,
+              entryGate: input.gate ?? shipment.entryGate ?? 'Main Gate · Washing Plant',
+            };
+            this.putShipment(result.shipment);
+          }
+        } else if (shipment.status !== 'awaiting-exit') {
+          result.reason = 'already-exited';
+          result.firstExit = shipment.departed;
+        } else if (normalizeVehicle(shipment.vehicle) !== normalizeVehicle(input.vehicle)) {
           result.reason = 'vehicle-mismatch';
         } else {
-          result.outcome = 'released'; delete result.reason;
+          result.outcome = 'released';
+          delete result.reason;
           result.shipment = { ...shipment, status: 'in-transit', departed: now };
           this.putShipment(result.shipment);
         }
       }
       this.db.prepare('INSERT INTO scans VALUES (?, ?, ?)').run(input.id, fingerprint, JSON.stringify(result));
-      this.db.prepare('INSERT INTO notifications (id, kind, payload) VALUES (?, ?, ?)').run(input.id, result.outcome === 'released' ? 'receiving-gate' : 'security-alert', JSON.stringify(result));
+      const notificationKind =
+        result.outcome === 'released'
+          ? 'receiving-gate'
+          : result.outcome === 'admitted'
+            ? 'receiving-bay'
+            : 'security-alert';
+      this.db
+        .prepare('INSERT INTO notifications (id, kind, payload) VALUES (?, ?, ?)')
+        .run(input.id, notificationKind, JSON.stringify(result));
       this.db.exec('COMMIT');
       return result;
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
-  createDemoPasses(): { fresh: { token: string; vehicle: string }; exited: { token: string; vehicle: string } } {
+  private nextDemoId(prefix = 5000): string {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const id = `TRF-2610-${String(prefix + Math.floor(Math.random() * 4000))}`;
+      if (!this.db.prepare('SELECT id FROM shipments WHERE id = ?').get(id)) return id;
+    }
+    throw new GateError('Could not allocate demo transfer ID.', 500);
+  }
+  createDemoPasses(): DemoPassesResponse {
     // This method is exposed by the development-only /demo endpoint.
-    const id = `TRF-2610-${String(5000 + Math.floor(Math.random() * 4000))}`;
-    if (this.db.prepare('SELECT id FROM shipments WHERE id = ?').get(id)) return this.createDemoPasses();
-    this.putShipment({ ...shipmentSamples.shipments[0], id, status: 'awaiting-exit', departed: '' });
+    const freshId = this.nextDemoId(5000);
+    this.putShipment({ ...shipmentSamples.shipments[0], id: freshId, status: 'awaiting-exit', departed: '' });
+
+    const transitId = this.nextDemoId(5000);
+    this.putShipment({
+      ...shipmentSamples.shipments[0],
+      id: transitId,
+      status: 'in-transit',
+      departed: new Date(Date.now() - 103 * 60 * 1000).toISOString(),
+      sealNumber: '8841',
+    });
+
+    const voidedId = this.nextDemoId(5000);
+    this.putShipment({
+      ...shipmentSamples.shipments[0],
+      id: voidedId,
+      status: 'voided',
+      departed: '',
+      voidedAt: new Date().toISOString(),
+    });
+
     return {
-      fresh: { token: this.signPass(id), vehicle: 'WP LB-4521' },
-      exited: { token: this.signPass('TRF-2610-0418'), vehicle: 'WP CAB-1123' },
+      fresh: { transferId: freshId, token: this.signPass(freshId), vehicle: 'WP LB-4521', sealNumber: '8841' },
+      exited: { transferId: 'TRF-2610-0418', token: this.signPass('TRF-2610-0418'), vehicle: 'WP CAB-1123', sealNumber: '8841' },
+      inTransit: { transferId: transitId, token: this.signPass(transitId), vehicle: 'WP LB-4521', sealNumber: '8841' },
+      voided: { transferId: voidedId, token: this.signPass(voidedId), vehicle: 'WP LB-4521', sealNumber: '8841' },
     };
   }
 }
