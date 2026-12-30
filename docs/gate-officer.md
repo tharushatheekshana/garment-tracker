@@ -37,10 +37,13 @@ Expo Router API routes run alongside the web app:
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | GET | `/api/gate/shipments?q=…` | Search by transfer ID, route, or vehicle, with aggregate totals |
-| POST | `/api/gate/scans` | Verify a signed pass, check vehicle and previous exit, atomically record the outcome |
+| POST | `/api/gate/scans` | Verify exit or entry (`in-transit` → `arrived`, seal check) signed pass, reject voided/reused passes, and atomically record outcome |
 | GET | `/api/gate/scans?id=…` | Read a persisted scan result |
+| GET | `/api/gate/lookup?id=…` | Look up a transfer by manual ID and append an immutable supervisor audit log (`?audit=1` lists recent entries) |
+| GET | `/api/gate/summary` | Read daily gate counters (`outToday`, `inToday`, `flagged`, `manualLookupsToday`) and shipment totals |
+| GET / POST | `/api/gate/notifications` | Inspect the push / SMS / email notification outbox and trigger delivery batches |
 | GET | `/api/gate/config` | Read the configured supervisor contact |
-| POST | `/api/gate/demo` | Issue development sample passes |
+| POST | `/api/gate/demo` | Issue development sample passes (`fresh`, `exited`, `inTransit`, `voided`) |
 
 `src/server/gate-database.ts` owns SQLite persistence. The default file is
 `.data/gate.sqlite`, ignored by Git. A transaction stores the scan, shipment update,
@@ -101,11 +104,12 @@ changing environment variables.
   Wire the team's officer login/session provider to the API client before production.
   Never put this credential in an `EXPO_PUBLIC_` variable.
 
-Notification outbox records are durable, but external email, SMS, push delivery, and
-receiving-system acknowledgments are not configured. Live result copy says a
-notification/alert is recorded or queued; only the isolated design preview uses the
-reference's “has been notified” copy. Alerts/Profile tabs remain the team's existing
-disabled tabs; the selected Shipments tab, Home tab, and scan action work.
+Notification outbox records are durable in SQLite and fanned out across `push`, `sms`,
+and `email` channels by `src/server/notification-worker.ts` with atomic claiming,
+exponential backoff retries, and dead-letter failure tracking. Configure external
+delivery endpoints via `GATE_PUSH_ENDPOINT`, `GATE_SMS_WEBHOOK_URL`, and
+`GATE_EMAIL_WEBHOOK_URL` (in local non-production dev, unconfigured channels default
+to dry-run delivery unless `GATE_NOTIFICATION_DRY_RUN=false`).
 
 Expo Camera, Expo Network, and AsyncStorage were installed through `expo install`.
 For a native development binary, rebuild after adding these native modules. No
