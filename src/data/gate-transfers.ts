@@ -11,6 +11,9 @@ export type GateTransfer = {
   vehicleReg: string;
   driverName: string;
   gateName: string;
+  entryGateName: string;
+  entryExitSummary: string;
+  sealNumber: string;
   status: ChipStatus;
   statusLabel: string;
   homeSubtitle: string;
@@ -31,6 +34,9 @@ export const GATE_TRANSFERS: readonly GateTransfer[] = [
     vehicleReg: 'WP LB-4521',
     driverName: 'Nimal Perera',
     gateName: 'Main Gate · Sewing Plant',
+    entryGateName: 'Main Gate · Washing Plant',
+    entryExitSummary: 'Exited Biyagama · 09:41 · 1h 43m ago',
+    sealNumber: '8841',
     status: 'info',
     statusLabel: 'In transit',
     homeSubtitle: '→ Washing Plant · WP-4521 · 1,500 pcs',
@@ -48,6 +54,9 @@ export const GATE_TRANSFERS: readonly GateTransfer[] = [
     vehicleReg: 'LH-8890',
     driverName: 'Kasun Silva',
     gateName: 'Main Gate · Sewing Plant',
+    entryGateName: 'Main Gate · Sewing Plant',
+    entryExitSummary: 'Exited Embroidery · 08:15 · 1h 15m ago',
+    sealNumber: '8812',
     status: 'success',
     statusLabel: 'Received',
     homeSubtitle: '← Embroidery Sub. · LH-8890 · 800 pcs',
@@ -65,6 +74,9 @@ export const GATE_TRANSFERS: readonly GateTransfer[] = [
     vehicleReg: 'CAB-1123',
     driverName: 'Ruwan Bandara',
     gateName: 'Main Gate · Sewing Plant',
+    entryGateName: 'Main Gate · Sewing Plant',
+    entryExitSummary: 'Exited Katunayake · 07:50 · 1h 20m ago',
+    sealNumber: '8794',
     status: 'danger',
     statusLabel: 'Short 20',
     homeSubtitle: '← Washing Plant · CAB-1123 · 1,480/1,500',

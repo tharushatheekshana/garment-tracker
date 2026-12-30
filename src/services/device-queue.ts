@@ -24,7 +24,17 @@ export function getDeviceQueue() {
       load: async () => { const value = await AsyncStorage.getItem(STORAGE_KEY); return value ? readQueue(value) : null; },
       save: data => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)),
     },
-    upload: gateApi.scan,
+    upload: (scan) =>
+      gateApi.scan({
+        id: scan.id,
+        token: scan.token,
+        vehicle: scan.vehicle,
+        scannedAt: scan.scannedAt,
+        mode: scan.mode ?? (scan.kind === 'Entry' ? 'entry' : 'exit'),
+        ...(scan.sealNumber ? { sealNumber: scan.sealNumber } : {}),
+        ...(typeof scan.sealIntact === 'boolean' ? { sealIntact: scan.sealIntact } : {}),
+        ...(scan.gate ? { gate: scan.gate } : {}),
+      }),
   });
   return deviceQueue;
 }

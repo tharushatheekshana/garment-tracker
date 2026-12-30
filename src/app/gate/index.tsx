@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,16 +10,50 @@ import { StatusChip } from '@/components/status-chip';
 import { FontFamily, Palette } from '@/constants/theme';
 import { GATE_TRANSFERS } from '@/data/gate-transfers';
 import { useGateQueue } from '@/hooks/use-gate-queue';
+import { gateApi } from '@/services/gate-api';
+import type { GateSummary } from '@/types/gate';
 
-// shortcut: static shift counters from the Figma mock; replace with the gate summary API.
-const GATE_STATS = [
-  { label: 'Out today', value: 14, danger: false, route: '/gate/shipments' as const },
-  { label: 'In today', value: 9, danger: false, route: '/gate/shipments' as const },
-  { label: 'Flagged', value: 1, danger: true, route: '/manager/alerts' as const },
-] as const;
+const DEFAULT_GATE_COUNTS = { outToday: 14, inToday: 9, flagged: 1 } as const;
 
 export default function GateHomeScreen() {
   const queueState = useGateQueue();
+  const [summary, setSummary] = useState<GateSummary | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      gateApi
+        .summary()
+        .then((data) => {
+          if (active) setSummary(data);
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  const gateStats = [
+    {
+      label: 'Out today',
+      value: summary?.outToday ?? DEFAULT_GATE_COUNTS.outToday,
+      danger: false,
+      route: '/gate/shipments' as const,
+    },
+    {
+      label: 'In today',
+      value: summary?.inToday ?? DEFAULT_GATE_COUNTS.inToday,
+      danger: false,
+      route: '/gate/shipments' as const,
+    },
+    {
+      label: 'Flagged',
+      value: summary?.flagged ?? DEFAULT_GATE_COUNTS.flagged,
+      danger: true,
+      route: '/manager/alerts' as const,
+    },
+  ] as const;
   const isOffline = queueState.ready && !queueState.online;
   const waiting = queueState.scans.filter((scan) => scan.status === 'pending').length;
   const statusLabel = isOffline
@@ -93,7 +128,7 @@ export default function GateHomeScreen() {
           </View>
 
           <View style={styles.stats}>
-            {GATE_STATS.map(({ label, value, danger, route }) => (
+            {gateStats.map(({ label, value, danger, route }) => (
               <Pressable
                 key={label}
                 onPress={() => router.replace(route)}

@@ -6,6 +6,7 @@ export const releasedShipment: Shipment = {
   destination: 'Washing Plant – Katunayake', vehicle: 'WP LB-4521',
   pieces: 1500, bundles: 30, style: 'ST-7781', departed: '2026-10-28T09:41:12+05:30',
   expectedArrival: '11:20', gate: 'Main Gate · Sewing Plant', status: 'in-transit',
+  sealNumber: '8841', driverName: 'Nimal Perera', entryGate: 'Main Gate · Washing Plant',
 };
 export const shipmentSamples: ShipmentList = {
   summary: { total: 23, inTransit: 6, received: 16, flagged: 1 },

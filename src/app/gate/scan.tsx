@@ -1,20 +1,25 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GateButton, GateHeader, GateScreen, gateStyles, Notice } from '@/components/gate/screen';
 import { FontFamily, Palette } from '@/constants/theme';
+import { DEFAULT_GATE_TRANSFER } from '@/data/gate-transfers';
 import { useGateQueue } from '@/hooks/use-gate-queue';
 import { gateApi } from '@/services/gate-api';
 
+type ScanMode = 'exit' | 'entry';
+
 export default function ScanScreen() {
-  const { demo } = useLocalSearchParams<{ demo?: string }>();
+  const { demo, mode: initialMode } = useLocalSearchParams<{ demo?: string; mode?: string }>();
+  const [mode, setMode] = useState<ScanMode>(initialMode === 'entry' ? 'entry' : 'exit');
   const [permission, requestPermission] = useCameraPermissions();
   const [camera, setCamera] = useState(false);
   const [cameraDenied, setCameraDenied] = useState(false);
   const [token, setToken] = useState('');
   const [vehicle, setVehicle] = useState('');
+  const [sealNumber, setSealNumber] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -50,14 +55,48 @@ export default function ScanScreen() {
     lock.current = true;
     setBusy(true);
     setMessage(null);
+    const transferId = token.match(/TRF-\d{4}-\d{4}/i)?.[0]?.toUpperCase();
+    const normalizedVehicle = vehicle.trim().toUpperCase();
     const id = `scan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
     try {
+      if (mode === 'entry') {
+        const trimmedSeal = sealNumber.trim();
+        if (!state.online) {
+          await state.queue.enqueue({
+            id,
+            token: token.trim(),
+            vehicle: normalizedVehicle,
+            scannedAt: new Date().toISOString(),
+            mode: 'entry',
+            ...(trimmedSeal ? { sealNumber: trimmedSeal } : {}),
+            sealIntact: true,
+            gate: 'Main Gate · Washing Plant',
+            transferId: transferId ?? 'Unverified pass',
+            kind: 'Entry',
+            quantity: '',
+            status: 'pending',
+          });
+          router.replace('/gate/sync-queue');
+          return;
+        }
+        router.replace({
+          pathname: '/gate/entry-check',
+          params: {
+            id: transferId ?? DEFAULT_GATE_TRANSFER.id,
+            vehicle: normalizedVehicle,
+            ...(token.trim().startsWith('TP1.') ? { token: token.trim() } : {}),
+            ...(trimmedSeal ? { seal: trimmedSeal } : {}),
+          },
+        });
+        return;
+      }
       await state.queue.enqueue({
         id,
         token: token.trim(),
-        vehicle: vehicle.trim().toUpperCase(),
+        vehicle: normalizedVehicle,
         scannedAt: new Date().toISOString(),
-        transferId: token.match(/TRF-\d{4}-\d{4}/)?.[0] ?? 'Unverified pass',
+        mode: 'exit',
+        transferId: transferId ?? 'Unverified pass',
         kind: 'Exit',
         quantity: '',
         status: 'pending',
@@ -82,11 +121,12 @@ export default function ScanScreen() {
       setBusy(false);
     }
   };
-  const loadDemo = async (kind: 'fresh' | 'exited') => {
+  const loadDemo = async (kind: 'fresh' | 'exited' | 'inTransit' | 'voided') => {
     try {
       const data = (await gateApi.demoPasses())[kind];
       setToken(data.token);
       setVehicle(data.vehicle);
+      if (data.sealNumber) setSealNumber(data.sealNumber);
       setMessage('Sample pass loaded. Verify it to test the result screen.');
     } catch {
       setMessage('The sample pass could not be loaded. Check that the development server is running.');
@@ -97,14 +137,43 @@ export default function ScanScreen() {
       footer={
         <View style={gateStyles.actions}>
           <GateButton
-            label={busy ? 'Verifying…' : 'Verify & release'}
+            label={
+              busy
+                ? 'Verifying…'
+                : mode === 'entry'
+                  ? 'Verify & check entry'
+                  : 'Verify & release'
+            }
             disabled={busy}
             onPress={() => void submit()}
           />
         </View>
       }>
-      <GateHeader title="Scan Vehicle Pass" subtitle="Main Gate · Sewing Plant" />
+      <GateHeader
+        title="Scan Vehicle Pass"
+        subtitle={mode === 'entry' ? 'Main Gate · Washing Plant' : 'Main Gate · Sewing Plant'}
+      />
       <View style={gateStyles.body}>
+        <View style={styles.modeSwitch} accessibilityRole="tablist">
+          <Pressable
+            onPress={() => setMode('exit')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: mode === 'exit' }}
+            style={[styles.modeTab, mode === 'exit' && styles.modeTabActive]}>
+            <Text style={[styles.modeText, mode === 'exit' && styles.modeTextActive]}>
+              EXIT · DISPATCH
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setMode('entry')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: mode === 'entry' }}
+            style={[styles.modeTab, mode === 'entry' && styles.modeTabActive]}>
+            <Text style={[styles.modeText, mode === 'entry' && styles.modeTextActive]}>
+              ENTRY · RECEIVE
+            </Text>
+          </Pressable>
+        </View>
         {!state.online ? (
           <Notice tone="warning">
             Offline scans are saved for verification. Do not release a vehicle until its pass is
@@ -170,26 +239,88 @@ export default function ScanScreen() {
           autoCorrect={false}
           maxLength={24}
         />
-        {message ? <Notice tone="warning">{message}</Notice> : null}
-        {__DEV__ && demo === '1' ? (
+        {mode === 'entry' ? (
           <>
-            <GateButton
-              label="Load unused sample pass"
-              variant="secondary"
-              onPress={() => void loadDemo('fresh')}
-            />
-            <GateButton
-              label="Load already-exited sample"
-              variant="secondary"
-              onPress={() => void loadDemo('exited')}
+            <Text style={gateStyles.strong}>Seal number (optional)</Text>
+            <TextInput
+              value={sealNumber}
+              onChangeText={setSealNumber}
+              placeholder="e.g. 8841"
+              accessibilityLabel="Seal number"
+              style={gateStyles.input}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={32}
             />
           </>
+        ) : null}
+        {message ? <Notice tone="warning">{message}</Notice> : null}
+        {__DEV__ && demo === '1' ? (
+          mode === 'entry' ? (
+            <>
+              <GateButton
+                label="Load in-transit sample pass"
+                variant="secondary"
+                onPress={() => void loadDemo('inTransit')}
+              />
+              <GateButton
+                label="Load voided sample pass"
+                variant="secondary"
+                onPress={() => void loadDemo('voided')}
+              />
+            </>
+          ) : (
+            <>
+              <GateButton
+                label="Load unused sample pass"
+                variant="secondary"
+                onPress={() => void loadDemo('fresh')}
+              />
+              <GateButton
+                label="Load already-exited sample"
+                variant="secondary"
+                onPress={() => void loadDemo('exited')}
+              />
+              <GateButton
+                label="Load voided sample pass"
+                variant="secondary"
+                onPress={() => void loadDemo('voided')}
+              />
+            </>
+          )
         ) : null}
       </View>
     </GateScreen>
   );
 }
 const styles = StyleSheet.create({
+  modeSwitch: {
+    flexDirection: 'row',
+    padding: 4,
+    borderRadius: 14,
+    backgroundColor: Palette.bgSubtle,
+    borderWidth: 1,
+    borderColor: Palette.borderDefault,
+  },
+  modeTab: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeTabActive: {
+    backgroundColor: Palette.bgAccent,
+  },
+  modeText: {
+    fontFamily: FontFamily.display,
+    fontSize: 16,
+    letterSpacing: 0.8,
+    color: Palette.textMuted,
+  },
+  modeTextActive: {
+    color: Palette.textPrimary,
+  },
   camera: { height: 240, borderRadius: 18, overflow: 'hidden', backgroundColor: Palette.bgInverse },
   cameraPlaceholder: {
     minHeight: 180,

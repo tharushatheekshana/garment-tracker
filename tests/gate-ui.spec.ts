@@ -200,3 +200,107 @@ test('real offline queue survives retries, reconnects once and persists acknowle
   await expect(page.getByRole('heading', { name: 'ALL SCANS SYNCED' })).toBeVisible();
   expect(uploads).toBe(1);
 });
+
+test('entry check renders transit design and ENTRY · RECEIVE scans route to it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await visit(page, '/gate/scanner');
+  await page.getByRole('tab', { name: 'ENTRY · RECEIVE' }).click();
+  await page.getByRole('button', { name: /Master QR pass viewfinder/ }).click();
+  await expect(page).toHaveURL(/\/gate\/entry-check/);
+  await expect(page.getByText('Entry Check', { exact: true })).toBeVisible();
+  await expect(page.getByText('Main Gate · Washing Plant', { exact: true })).toBeVisible();
+  await expect(page.getByText('VALID TRANSIT PASS', { exact: true })).toBeVisible();
+  await expect(page.getByText('Exited Biyagama · 09:41 · 1h 43m ago', { exact: true })).toBeVisible();
+  await expect(page.getByText('TRF-2610-0418', { exact: true })).toBeVisible();
+  await expect(page.getByText('In transit', { exact: true })).toBeVisible();
+  await expect(page.getByText('Nimal Perera · Seal #8841', { exact: true })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.locator('img').count()).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('img').evaluateAll(nodes => nodes.every(img => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: '.artifacts/screens/gate-entry-check-390.png' });
+
+  await page.getByRole('button', { name: 'Admit vehicle · Receiving' }).click();
+  await expect(page.getByText(/Confirm both arriving vehicle and driver & seal check/)).toBeVisible();
+  await page.getByRole('checkbox', { name: /Confirm driver and seal check/ }).click();
+  await page.getByRole('button', { name: 'Admit vehicle · Receiving' }).click();
+  await expect(page).toHaveURL(/\/receiving\/piece-count/);
+
+  await visit(page, '/gate/scan?mode=entry');
+  await page.getByRole('textbox', { name: 'Signed pass', exact: true }).fill('TRF-2610-0418');
+  await page.getByRole('textbox', { name: 'Vehicle plate', exact: true }).fill('WP LB-4521');
+  await page.getByRole('button', { name: 'Verify & check entry' }).click();
+  await expect(page).toHaveURL(/\/gate\/entry-check/);
+  expect(errors).toEqual([]);
+});
+
+test('entry scan API, voided pass rejection, manual lookup audit, summary, and notification worker work end-to-end', async ({ page, request }) => {
+  const demo = await (await request.post('/api/gate/demo')).json();
+  const now = new Date().toISOString();
+
+  // 1. Entry scan API rejects voided pass and seal mismatch.
+  const voidId = `http_void_ok_${Date.now()}`;
+  const voidScan = await request.post('/api/gate/scans', {
+    data: { id: voidId, token: demo.voided.token, vehicle: demo.voided.vehicle, scannedAt: now, mode: 'entry', sealNumber: '8841', sealIntact: true },
+    headers: { 'Idempotency-Key': voidId },
+  });
+  expect(voidScan.ok()).toBe(true);
+  expect(await voidScan.json()).toMatchObject({ outcome: 'rejected', signature: 'valid', reason: 'voided-pass' });
+
+  const badSealId = `http_seal_${Date.now()}`;
+  const badSeal = await request.post('/api/gate/scans', {
+    data: { id: badSealId, token: demo.inTransit.token, vehicle: demo.inTransit.vehicle, scannedAt: now, mode: 'entry', sealNumber: '0000', sealIntact: true },
+    headers: { 'Idempotency-Key': badSealId },
+  });
+  expect(badSeal.ok()).toBe(true);
+  expect(await badSeal.json()).toMatchObject({ outcome: 'rejected', reason: 'seal-mismatch' });
+
+  // 2. Manual lookup API returns transfer + writes supervisor audit log.
+  const lookupRes = await request.get('/api/gate/lookup?id=TRF-2610-0418&mode=entry&officerId=TRD-04217&reason=damaged-qr');
+  expect(lookupRes.ok()).toBe(true);
+  const lookupBody = await lookupRes.json();
+  expect(lookupBody).toMatchObject({ transferId: 'TRF-2610-0418', found: true, audit: { officerId: 'TRD-04217', mode: 'entry' } });
+  const auditRes = await request.get('/api/gate/lookup?audit=1');
+  expect(auditRes.ok()).toBe(true);
+  const auditBody = await auditRes.json();
+  expect(auditBody.entries.some((e: { id: string }) => e.id === lookupBody.audit.id)).toBe(true);
+
+  // 3. Real UI entry scan with signed in-transit pass admits via POST /api/gate/scans -> /receiving/piece-count.
+  await visit(page, '/gate/scan?mode=entry');
+  await page.getByRole('textbox', { name: 'Signed pass', exact: true }).fill(demo.inTransit.token);
+  await page.getByRole('textbox', { name: 'Vehicle plate', exact: true }).fill(demo.inTransit.vehicle);
+  await page.getByRole('textbox', { name: 'Seal number', exact: true }).fill('8841');
+  await page.getByRole('button', { name: 'Verify & check entry' }).click();
+  await expect(page).toHaveURL(/\/gate\/entry-check/);
+  await page.getByRole('checkbox', { name: /Confirm driver and seal check/ }).click();
+  await page.getByRole('button', { name: 'Admit vehicle · Receiving' }).click();
+  await expect(page).toHaveURL(/\/receiving\/piece-count/);
+
+  // 4. Real UI entry scan with voided pass routes to Pass Rejected showing "Pass voided".
+  await visit(page, '/gate/scan?mode=entry');
+  await page.getByRole('textbox', { name: 'Signed pass', exact: true }).fill(demo.voided.token);
+  await page.getByRole('textbox', { name: 'Vehicle plate', exact: true }).fill(demo.voided.vehicle);
+  await page.getByRole('button', { name: 'Verify & check entry' }).click();
+  await expect(page).toHaveURL(/\/gate\/entry-check/);
+  await page.getByRole('checkbox', { name: /Confirm driver and seal check/ }).click();
+  await page.getByRole('button', { name: 'Admit vehicle · Receiving' }).click();
+  await expect(page).toHaveURL(/\/gate\/pass-rejected/);
+  await expect(page.getByText('Pass voided', { exact: true })).toBeVisible();
+
+  // 5. Summary API reflects real daily counters and Notifications worker delivers outbox records.
+  const summaryRes = await request.get('/api/gate/summary');
+  expect(summaryRes.ok()).toBe(true);
+  const summary = await summaryRes.json();
+  expect(summary.inToday).toBeGreaterThanOrEqual(1);
+  expect(summary.rejectedToday).toBeGreaterThanOrEqual(1);
+  expect(summary.manualLookupsToday).toBeGreaterThanOrEqual(1);
+
+  const deliverRes = await request.post('/api/gate/notifications');
+  expect(deliverRes.ok()).toBe(true);
+  const deliverBody = await deliverRes.json();
+  expect(deliverBody.summary.delivered).toBeGreaterThan(0);
+  expect(deliverBody.summary.pending).toBe(0);
+});

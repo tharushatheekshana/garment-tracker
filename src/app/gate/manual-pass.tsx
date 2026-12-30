@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/action-button';
 import { FieldLabel } from '@/components/form-field';
 import { ScreenHeader } from '@/components/screen-header';
 import { FontFamily, Palette } from '@/constants/theme';
+import { gateApi, GateApiError } from '@/services/gate-api';
 
 const KEYPAD_ROWS = [
   ['1', '2', '3'],
@@ -26,7 +27,10 @@ function formatTransferId(digits: string): string {
 
 export default function ManualPassIdScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [digits, setDigits] = useState('26100418');
+  const [busy, setBusy] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
 
   const formattedId = formatTransferId(digits);
 
@@ -39,6 +43,7 @@ export default function ManualPassIdScreen() {
   };
 
   const handleKeyPress = (key: string) => {
+    setLookupError(null);
     if (key === 'CLEAR') {
       setDigits('');
       return;
@@ -50,12 +55,45 @@ export default function ManualPassIdScreen() {
     setDigits((prev) => (prev.length < MAX_DIGITS ? prev + key : prev));
   };
 
-  const handleLookup = () => {
-    if (digits.length < 4) return;
-    router.push({
-      pathname: '/gate/exit-check',
-      params: { id: formattedId, source: 'manual' },
-    });
+  const handleLookup = async () => {
+    if (digits.length < 4 || busy) return;
+    const scanMode = mode === 'entry' ? 'entry' : 'exit';
+    const pathname = scanMode === 'entry' ? '/gate/entry-check' : '/gate/exit-check';
+    setBusy(true);
+    setLookupError(null);
+    try {
+      const result = await gateApi.lookup(formattedId, {
+        mode: scanMode,
+        officerId: 'TRD-04217',
+        reason: 'damaged-qr',
+      });
+      if (result.shipment?.status === 'voided') {
+        setLookupError('This gate pass has been voided. Do not admit or release the vehicle.');
+        return;
+      }
+      router.push({
+        pathname,
+        params: {
+          id: result.transferId,
+          source: 'manual',
+          ...(result.passToken ? { token: result.passToken } : {}),
+          ...(result.shipment?.vehicle ? { vehicle: result.shipment.vehicle } : {}),
+          ...(result.shipment?.sealNumber ? { seal: result.shipment.sealNumber } : {}),
+        },
+      });
+    } catch (error) {
+      if (error instanceof GateApiError) {
+        setLookupError(error.message);
+        return;
+      }
+      // Graceful offline fallback when the local API is unreachable.
+      router.push({
+        pathname,
+        params: { id: formattedId, source: 'manual' },
+      });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -117,6 +155,12 @@ export default function ManualPassIdScreen() {
             ))}
           </View>
 
+          {lookupError ? (
+            <View style={styles.errorNote}>
+              <Text style={styles.errorNoteText}>{lookupError}</Text>
+            </View>
+          ) : null}
+
           <View style={styles.warningNote}>
             <Text style={styles.warningText}>
               Manual entries are logged with your ID and checked by the security supervisor.
@@ -127,9 +171,9 @@ export default function ManualPassIdScreen() {
         <View style={[styles.footer, { paddingBottom: Math.max(bottom, 24) }]}>
           <ActionButton
             variant="primary"
-            label="Look up pass"
-            disabled={digits.length < 4}
-            onPress={handleLookup}
+            label={busy ? 'Looking up…' : 'Look up pass'}
+            disabled={digits.length < 4 || busy}
+            onPress={() => void handleLookup()}
           />
         </View>
       </SafeAreaView>
@@ -211,6 +255,17 @@ const styles = StyleSheet.create({
   backspaceIcon: {
     width: 26,
     height: 26,
+  },
+  errorNote: {
+    backgroundColor: Palette.status.danger.bg,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  errorNoteText: {
+    fontFamily: FontFamily.body,
+    fontSize: 13,
+    color: Palette.status.danger.fg,
   },
   warningNote: {
     backgroundColor: Palette.status.warning.bg,
