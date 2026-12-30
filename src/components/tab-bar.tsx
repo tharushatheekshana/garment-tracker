@@ -63,7 +63,7 @@ function activeTabForPathname(pathname: string): TabName | null {
   ) {
     return 'Shipments';
   }
-  if (pathname === '/manager/alerts') {
+  if (pathname === '/alerts' || pathname === '/manager/alerts') {
     return 'Alerts';
   }
   if (pathname === '/profile') {
@@ -170,7 +170,8 @@ export function PersistentTabBar() {
       return;
     }
     if (tab === 'Alerts') {
-      if (pathname !== '/manager/alerts') router.replace('/manager/alerts');
+      const target = role === 'manager' ? '/manager/alerts' : '/alerts';
+      if (pathname !== target) router.replace(target);
       return;
     }
     if (tab === 'Profile') {

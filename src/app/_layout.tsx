@@ -66,6 +66,7 @@ export default function RootLayout() {
               <Stack.Screen name="manager/index" options={TAB_SCREEN_OPTIONS} />
               <Stack.Screen name="manager/shipments" options={TAB_SCREEN_OPTIONS} />
               <Stack.Screen name="manager/alerts" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="alerts" options={TAB_SCREEN_OPTIONS} />
               <Stack.Screen name="profile" options={TAB_SCREEN_OPTIONS} />
             </Stack>
           </View>
