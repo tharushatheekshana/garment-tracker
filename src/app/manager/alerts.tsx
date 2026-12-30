@@ -7,8 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/action-button';
 import { OptionPickerModal, type PickerOption } from '@/components/option-picker-modal';
 import { StatusChip } from '@/components/status-chip';
-import { TabBar, type TabName } from '@/components/tab-bar';
 import { FontFamily, Palette } from '@/constants/theme';
+import { useRole } from '@/contexts/role-context';
 import {
   type AlertBucket,
   BRANCH_FILTER_OPTIONS,
@@ -23,6 +23,7 @@ const BUCKET_TABS: readonly { id: AlertBucket; label: string }[] = [
 ];
 
 export default function ManagerAlertsScreen() {
+  const { roleLabel } = useRole();
   const [bucket, setBucket] = useState<AlertBucket>('open');
   const [branch, setBranch] = useState<PickerOption>(BRANCH_FILTER_OPTIONS[0]);
   const [filterVisible, setFilterVisible] = useState(false);
@@ -31,16 +32,6 @@ export default function ManagerAlertsScreen() {
   const visibleAlerts = MANAGER_ALERTS.filter(
     (item) => item.bucket === bucket && (branch.id === 'all' || item.branch === branch.id),
   );
-
-  const handleTabPress = (tab: TabName) => {
-    if (tab === 'Home') {
-      router.replace('/manager');
-    } else if (tab === 'Shipments') {
-      router.push('/manager/shipment-detail');
-    } else if (tab === 'Profile') {
-      router.push({ pathname: '/profile', params: { role: 'manager' } });
-    }
-  };
 
   const handleOpenAlert = (alert: ManagerAlert) => {
     router.push({
@@ -69,7 +60,7 @@ export default function ManagerAlertsScreen() {
           <View style={styles.headerText}>
             <Text style={styles.heading}>Alerts</Text>
             <Text style={styles.subheading} numberOfLines={1}>
-              Logistics Manager · {branch.label}
+              {roleLabel} · {branch.label}
             </Text>
           </View>
           <Pressable
@@ -180,8 +171,6 @@ export default function ManagerAlertsScreen() {
         </ScrollView>
       </SafeAreaView>
 
-      <TabBar role="manager" active="Alerts" onTabPress={handleTabPress} />
-
       <OptionPickerModal
         visible={filterVisible}
         title="Filter by branch"
@@ -289,7 +278,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: 16,
     paddingHorizontal: 20,
-    paddingBottom: 20,
+    paddingBottom: 24,
     gap: 12,
   },
   alertCard: {

@@ -6,15 +6,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { TabBar } from '@/components/tab-bar';
 import { FontFamily, Palette } from '@/constants/theme';
 import {
   INCOMING_TRANSFERS,
   RECEIVING_OFFICER,
   RECEIVING_STATS,
 } from '@/data/receiving-transfers';
+import { useGateQueue } from '@/hooks/use-gate-queue';
 
 export default function ReceivingHomeScreen() {
+  const queueState = useGateQueue();
+  const isOffline = queueState.ready && !queueState.online;
+  const waiting = queueState.scans.filter((scan) => scan.status === 'pending').length;
+  const statusLabel = isOffline
+    ? waiting > 0
+      ? `Offline · ${waiting} queued`
+      : 'Offline'
+    : waiting > 0
+      ? `Syncing · ${waiting}`
+      : 'Online';
+  const statusTone = isOffline || waiting > 0 ? 'warning' : 'success';
+
   const handleScanArrival = () => {
     router.push({
       pathname: '/gate/scanner',
@@ -42,7 +54,12 @@ export default function ReceivingHomeScreen() {
           </View>
 
           <View style={styles.chips}>
-            <StatusChip label="Online" status="success" dot />
+            <Pressable
+              onPress={() => router.push('/gate/sync-queue')}
+              accessibilityRole="button"
+              accessibilityLabel="Open sync queue">
+              <StatusChip label={statusLabel} status={statusTone} dot />
+            </Pressable>
             <Pressable
               onPress={() => router.replace('/manager')}
               accessibilityRole="button"
@@ -71,18 +88,30 @@ export default function ReceivingHomeScreen() {
 
             <View style={styles.stats}>
               {RECEIVING_STATS.map(({ id, label, value, danger }) => (
-                <View key={id} style={[styles.stat, danger && styles.statDanger]}>
+                <Pressable
+                  key={id}
+                  onPress={() => router.push(danger ? '/manager/alerts' : '/gate/shipments')}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${label}: ${value}`}
+                  style={({ pressed }) => [
+                    styles.stat,
+                    danger && styles.statDanger,
+                    pressed && styles.pressed,
+                  ]}>
                   <Text style={[styles.label, danger && styles.dangerText]} numberOfLines={1}>
                     {label}
                   </Text>
                   <Text style={[styles.statValue, danger && styles.dangerText]}>{value}</Text>
-                </View>
+                </Pressable>
               ))}
             </View>
 
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Incoming now</Text>
-              <Pressable accessibilityRole="link" hitSlop={8}>
+              <Pressable
+                onPress={() => router.push('/gate/shipments')}
+                accessibilityRole="link"
+                hitSlop={8}>
                 <Text style={styles.seeAll}>See all</Text>
               </Pressable>
             </View>
@@ -106,7 +135,6 @@ export default function ReceivingHomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-      <TabBar active="Home" onScanPress={handleScanArrival} />
     </View>
   );
 }
@@ -119,7 +147,7 @@ const styles = StyleSheet.create({
   content: {
     gap: 14,
     paddingTop: 6,
-    paddingBottom: 16,
+    paddingBottom: 24,
   },
   greeting: {
     flexDirection: 'row',

@@ -86,15 +86,33 @@ function runQuiet(bin, args, timeout = 10_000) {
   }
 }
 
-function getAttachedDevices() {
-  const out = runQuiet(adbBin, ['devices']);
-  if (!out) return [];
+function parseAdbDevices(out) {
   return out
     .split(/\r?\n/)
     .slice(1)
     .map((line) => line.trim().split(/\s+/))
     .filter(([serial, state]) => Boolean(serial && state))
     .map(([serial, state]) => ({ serial, state }));
+}
+
+function restartAdbServer() {
+  console.log('› ADB server unresponsive — restarting adb...');
+  if (isWin) {
+    runQuiet('taskkill.exe', ['/F', '/IM', 'adb.exe'], 5_000);
+  } else {
+    runQuiet('pkill', ['-9', 'adb'], 5_000);
+  }
+  runQuiet(adbBin, ['start-server'], 15_000);
+}
+
+function getAttachedDevices({ recoverOnHang = false } = {}) {
+  let out = runQuiet(adbBin, ['devices'], 5_000);
+  if (out === null && recoverOnHang) {
+    restartAdbServer();
+    out = runQuiet(adbBin, ['devices'], 5_000);
+  }
+  if (!out) return [];
+  return parseAdbDevices(out);
 }
 
 function sleep(ms) {
@@ -157,10 +175,23 @@ async function waitForUnauthorizedDevice(serial) {
   return false;
 }
 
-async function ensureDeviceReady() {
-  runQuiet(adbBin, ['start-server'], 15_000);
+async function discoverInitialDevices() {
+  // Newly started adb daemons on Windows need ~1–2s to enumerate USB devices.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const devices = getAttachedDevices({ recoverOnHang: attempt === 0 });
+    if (devices.length > 0) return devices;
+    if (attempt < 4) await sleep(750);
+  }
+  return [];
+}
 
-  let devices = getAttachedDevices();
+async function ensureDeviceReady() {
+  const started = runQuiet(adbBin, ['start-server'], 8_000);
+  if (started === null) {
+    restartAdbServer();
+  }
+
+  let devices = await discoverInitialDevices();
 
   // If a USB phone is plugged in but awaiting authorization, give the user a moment to tap Allow.
   const unauthorizedPhysical = devices.find(

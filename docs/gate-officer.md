@@ -9,15 +9,15 @@ npm install
 npx expo start --web --port 8082
 ```
 
-Open `http://localhost:8082/gate-officer`. The existing Dispatch Home remains at `/` and Gate Security remains at `/gate`.
+Open `http://localhost:8082/gate`. The existing Dispatch Home remains at `/` and all Gate Officer screens live under `/gate/*`.
 
 | Screen | Path | Figma node |
 | --- | --- | --- |
-| Vehicle Released | `/vehicle-released?preview=design` | 33:615 |
-| Pass Rejected | `/pass-rejected?preview=design` | 33:750 |
-| Offline Sync Queue | `/sync-queue?preview=offline` | 2:1243 |
-| All Scans Synced | `/sync-queue?preview=synced` | 87:1793 |
-| Shipments | `/shipments?preview=design` | 2:1431 |
+| Vehicle Released | `/gate/vehicle-released?preview=design` | 33:615 |
+| Pass Rejected | `/gate/pass-rejected?preview=design` | 33:750 |
+| Offline Sync Queue | `/gate/sync-queue?preview=offline` | 2:1243 |
+| All Scans Synced | `/gate/sync-queue?preview=synced` | 87:1793 |
+| Shipments | `/gate/shipments?preview=design` | 2:1431 |
 
 Preview parameters opt into isolated Figma fixtures and simulated system chrome on
 web. They never enqueue or upload fixture scans. Remove the parameters to use live
@@ -25,7 +25,7 @@ data. The two queue previews use the same component and queue controller as the 
 screen. All action buttons use the real routes. At 390 × 844 the preview chrome
 matches the reference's 44-pixel status bar; normal usage relies on real safe areas.
 
-Open `/scan?demo=1` in development for sample pass controls. Load an unused pass and
+Open `/gate/scan?demo=1` in development for sample pass controls. Load an unused pass and
 verify it to see a real persisted release. Scan that same pass again to see a rejection
 with **VALID** signature and **ALREADY EXITED** status. The already-exited sample uses
 TRF-2610-0418 and WP CAB-1123. Demo issuance is disabled in production.

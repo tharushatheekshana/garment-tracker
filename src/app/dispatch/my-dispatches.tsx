@@ -4,7 +4,6 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ShipmentRowCard } from '@/components/shipment-row-card';
-import { TabBar } from '@/components/tab-bar';
 import { FontFamily, Palette } from '@/constants/theme';
 import { DISPATCH_TRANSFERS } from '@/data/dispatch-transfers';
 
@@ -118,16 +117,6 @@ export default function MyDispatchesScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-
-      <TabBar
-        active="Shipments"
-        onTabPress={(tab) => {
-          if (tab === 'Home') router.replace('/');
-          if (tab === 'Alerts') router.push('/manager/alerts');
-          if (tab === 'Profile') router.push('/profile');
-        }}
-        onScanPress={() => router.push('/gate/scanner')}
-      />
     </View>
   );
 }
@@ -143,7 +132,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 10,
-    paddingBottom: 20,
+    paddingBottom: 24,
     gap: 14,
   },
   headerRow: {

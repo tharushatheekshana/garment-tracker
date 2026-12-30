@@ -7,8 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily, Palette } from '@/constants/theme';
 
 // Mock system chrome is deliberately limited to explicit Figma previews on web.
-export function GateScreen({ children, footer, previewTime, offline = false, footerInset = 16 }: {
-  children: ReactNode; footer?: ReactNode; previewTime?: string; offline?: boolean; footerInset?: number;
+export function GateScreen({ children, footer, previewTime, offline = false, footerInset = 16, showHomeIndicator = true }: {
+  children: ReactNode; footer?: ReactNode; previewTime?: string; offline?: boolean; footerInset?: number; showHomeIndicator?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const preview = Platform.OS === 'web' && !!previewTime;
@@ -22,7 +22,7 @@ export function GateScreen({ children, footer, previewTime, offline = false, foo
           {children}
         </ScrollView>
         {footer ? <View style={[styles.footer, { paddingBottom: Math.max(footerInset, preview ? 0 : insets.bottom) }]}>{footer}</View> : null}
-        {preview ? <View pointerEvents="none" style={styles.homeIndicator} /> : null}
+        {preview && showHomeIndicator ? <View pointerEvents="none" style={styles.homeIndicator} /> : null}
       </View>
     </View>
   );
@@ -38,7 +38,7 @@ export function GateButton({ label, onPress, variant = 'primary', disabled = fal
   </Pressable>;
 }
 
-export function GateHeader({ title, subtitle, onBack = () => router.replace('/gate-officer'), trailing }: {
+export function GateHeader({ title, subtitle, onBack = () => router.replace('/gate'), trailing }: {
   title: string; subtitle?: string; onBack?: (() => void) | null; trailing?: ReactNode;
 }) {
   return <View style={styles.header}>
@@ -68,7 +68,7 @@ export const gateStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: Palette.bgPage },
   frame: { flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center', backgroundColor: Palette.bgPage },
-  scroll: { flex: 1, minHeight: 0 }, content: { paddingBottom: 16 },
+  scroll: { flex: 1, minHeight: 0 }, content: { paddingBottom: 24 },
   footer: { paddingTop: 8, backgroundColor: Palette.bgPage },
   systemBar: { height: 44, paddingHorizontal: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   systemText: { fontFamily: FontFamily.body, fontSize: 15, color: Palette.textPrimary },

@@ -112,7 +112,7 @@ export default function DispatchDetailScreen() {
               variant="outline"
               size="medium"
               label="Edit details"
-              onPress={() => router.push('/new-dispatch')}
+              onPress={() => router.push('/dispatch/new-dispatch')}
               style={styles.halfButton}
             />
             <ActionButton

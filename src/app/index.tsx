@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { TabBar } from '@/components/tab-bar';
 import { FontFamily, Palette } from '@/constants/theme';
 import { DISPATCH_TRANSFERS } from '@/data/dispatch-transfers';
 
@@ -45,7 +44,7 @@ export default function DispatchHomeScreen() {
               <StatusChip label="Online" status="success" dot />
             </Pressable>
             <Pressable
-              onPress={() => router.push('/gate')}
+              onPress={() => router.replace('/gate')}
               accessibilityRole="button"
               accessibilityLabel="Switch to Gate Security Officer view">
               <StatusChip label="Role: Dispatch" status="neutral" />
@@ -54,7 +53,7 @@ export default function DispatchHomeScreen() {
 
           <View style={styles.body}>
             <Pressable
-              onPress={() => router.push('/new-dispatch')}
+              onPress={() => router.push('/dispatch/new-dispatch')}
               style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}
               accessibilityRole="button">
               <View style={styles.ctaIconBox}>
@@ -102,22 +101,13 @@ export default function DispatchHomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-      <TabBar
-        active="Home"
-        onTabPress={(tab) => {
-          if (tab === 'Shipments') router.push('/dispatch/my-dispatches');
-          if (tab === 'Alerts') router.push('/manager/alerts');
-          if (tab === 'Profile') router.push('/profile');
-        }}
-        onScanPress={() => router.push('/gate/scanner')}
-      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: Palette.bgPage },
-  content: { gap: 14, paddingTop: 6, paddingBottom: 16 },
+  content: { gap: 14, paddingTop: 6, paddingBottom: 24 },
   greeting: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20 },
   greetingText: { flex: 1, gap: 2 },
   label: {

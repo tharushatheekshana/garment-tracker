@@ -1,9 +1,11 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useGlobalSearchParams, usePathname } from 'expo-router';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FontFamily, Palette } from '@/constants/theme';
+import { type AppRole, useRole } from '@/contexts/role-context';
+import { RECEIVING_OFFICER } from '@/data/receiving-transfers';
 
 export type TabName = 'Home' | 'Shipments' | 'Alerts' | 'Profile';
 export type TabBarRole = 'officer' | 'manager';
@@ -23,6 +25,7 @@ const BASE_TABS: readonly TabItem[] = [
   {
     label: 'Shipments',
     icon: require('@/assets/images/dispatch/tab-shipments.svg'),
+    activeIcon: require('@/assets/images/gate/tab-shipments.svg'),
   },
   {
     label: 'Alerts',
@@ -36,19 +39,46 @@ const BASE_TABS: readonly TabItem[] = [
   },
 ];
 
+const HOME_ROUTES: Record<AppRole, '/' | '/gate' | '/receiving' | '/manager'> = {
+  dispatch: '/',
+  gate: '/gate',
+  receiving: '/receiving',
+  manager: '/manager',
+};
+
+function activeTabForPathname(pathname: string): TabName | null {
+  if (
+    pathname === '/' ||
+    pathname === '/index' ||
+    pathname === '/gate' ||
+    pathname === '/receiving' ||
+    pathname === '/manager'
+  ) {
+    return 'Home';
+  }
+  if (pathname === '/dispatch/my-dispatches' || pathname === '/gate/shipments') {
+    return 'Shipments';
+  }
+  if (pathname === '/manager/alerts') {
+    return 'Alerts';
+  }
+  if (pathname === '/profile') {
+    return 'Profile';
+  }
+  return null;
+}
+
 export function TabBar({
   active = 'Home',
   role = 'officer',
-  officer = false,
+  preview = false,
   onScanPress,
-  onHomePress,
   onTabPress,
 }: {
   active?: TabName;
   role?: TabBarRole;
-  officer?: boolean;
+  preview?: boolean;
   onScanPress?: () => void;
-  onHomePress?: () => void;
   onTabPress?: (tab: TabName) => void;
 }) {
   const { bottom } = useSafeAreaInsets();
@@ -57,95 +87,135 @@ export function TabBar({
       ? BASE_TABS
       : [BASE_TABS[0], BASE_TABS[1], null, BASE_TABS[2], BASE_TABS[3]];
 
-  const handlePress = (label: TabName) => {
-    if (onTabPress) {
-      onTabPress(label);
-      return;
-    }
-    if (label === 'Home') {
-      if (onHomePress) {
-        onHomePress();
-      } else if (officer) {
-        router.navigate('/gate-officer');
-      }
-      return;
-    }
-    if (label === 'Shipments' && officer) {
-      router.navigate('/shipments');
-      return;
-    }
-    if (label === 'Profile') {
-      router.navigate('/profile');
-    }
-  };
-
-  const handleScanPress = onScanPress ?? (officer ? () => router.navigate('/scan') : undefined);
+  const showPreviewChrome = Platform.OS === 'web' && preview;
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(bottom, 22) }]}>
-      {entries.map((tab) => {
-        if (!tab) {
+    <View style={[styles.barWrap, showPreviewChrome && styles.barWrapPreview]}>
+      <View
+        style={[
+          styles.bar,
+          showPreviewChrome && styles.barPreview,
+          { paddingBottom: showPreviewChrome ? 22 : Math.max(bottom, 22) },
+        ]}>
+        {entries.map((tab) => {
+          if (!tab) {
+            return (
+              <View key="scan" style={styles.item}>
+                <Pressable
+                  onPress={onScanPress}
+                  style={({ pressed }) => [styles.scan, pressed && styles.scanPressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Scan">
+                  <Image
+                    source={require('@/assets/images/dispatch/tab-scan.svg')}
+                    style={styles.scanIcon}
+                  />
+                </Pressable>
+              </View>
+            );
+          }
+
+          const isSelected = tab.label === active;
+          const iconSource = isSelected && tab.activeIcon ? tab.activeIcon : tab.icon;
+
           return (
-            <View key="scan" style={styles.item}>
-              <Pressable
-                onPress={handleScanPress}
-                style={({ pressed }) => [
-                  styles.scan,
-                  officer && { top: -20 },
-                  pressed && { opacity: 0.88 },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Scan">
-                <Image
-                  source={require('@/assets/images/dispatch/tab-scan.svg')}
-                  style={styles.scanIcon}
-                />
-              </Pressable>
-            </View>
+            <Pressable
+              key={tab.label}
+              onPress={() => onTabPress?.(tab.label)}
+              style={styles.item}
+              accessibilityRole="tab"
+              aria-selected={isSelected}
+              accessibilityState={{ selected: isSelected }}>
+              {isSelected && <View style={styles.indicator} />}
+              <Image source={iconSource} style={styles.icon} />
+              <Text style={[styles.label, isSelected && styles.labelActive]}>{tab.label}</Text>
+            </Pressable>
           );
-        }
-
-        const isSelected = tab.label === active;
-        const isDisabled = officer && !onTabPress && tab.label === 'Alerts';
-        const iconSource =
-          officer && tab.label === 'Home' && !isSelected
-            ? require('@/assets/images/gate/tab-home.svg')
-            : officer && tab.label === 'Shipments' && isSelected
-              ? require('@/assets/images/gate/tab-shipments.svg')
-              : isSelected && tab.activeIcon
-                ? tab.activeIcon
-                : tab.icon;
-
-        return (
-          <Pressable
-            key={tab.label}
-            onPress={isDisabled ? undefined : () => handlePress(tab.label)}
-            disabled={isDisabled}
-            style={styles.item}
-            accessibilityRole="tab"
-            aria-selected={isSelected}
-            aria-disabled={isDisabled}
-            accessibilityState={{ selected: isSelected, disabled: isDisabled }}>
-            {isSelected && <View style={styles.indicator} />}
-            <Image source={iconSource} style={styles.icon} />
-            <Text style={[styles.label, isSelected && styles.labelActive]}>
-              {tab.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+        })}
+        {showPreviewChrome ? <View pointerEvents="none" style={styles.homeIndicator} /> : null}
+      </View>
     </View>
   );
 }
 
+export function PersistentTabBar() {
+  const pathname = usePathname();
+  const { preview } = useGlobalSearchParams<{ preview?: string }>();
+  const { role } = useRole();
+
+  const activeTab = activeTabForPathname(pathname);
+  if (!activeTab) return null;
+
+  const isPreview = pathname === '/gate/shipments' && !!preview;
+  const tabBarRole: TabBarRole = role === 'manager' ? 'manager' : 'officer';
+
+  const handleTabPress = (tab: TabName) => {
+    if (tab === 'Home') {
+      const target = HOME_ROUTES[role];
+      if (pathname !== target) router.replace(target);
+      return;
+    }
+    if (tab === 'Shipments') {
+      const target = role === 'dispatch' ? '/dispatch/my-dispatches' : '/gate/shipments';
+      if (pathname !== target) router.replace(target);
+      return;
+    }
+    if (tab === 'Alerts') {
+      if (pathname !== '/manager/alerts') router.replace('/manager/alerts');
+      return;
+    }
+    if (tab === 'Profile') {
+      if (pathname !== '/profile') router.replace('/profile');
+    }
+  };
+
+  const handleScanPress = () => {
+    if (role === 'gate') {
+      router.push('/gate/scan');
+      return;
+    }
+    if (role === 'receiving') {
+      router.push({
+        pathname: '/gate/scanner',
+        params: { mode: 'entry', gate: RECEIVING_OFFICER.plantShort },
+      });
+      return;
+    }
+    router.push('/gate/scanner');
+  };
+
+  return (
+    <TabBar
+      active={activeTab}
+      role={tabBarRole}
+      preview={isPreview}
+      onTabPress={handleTabPress}
+      onScanPress={handleScanPress}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
+  barWrap: {
+    width: '100%',
+    backgroundColor: Palette.bgSurface,
+    zIndex: 10,
+  },
+  barWrapPreview: {
+    backgroundColor: Palette.bgPage,
+    alignItems: 'center',
+  },
   bar: {
+    width: '100%',
     flexDirection: 'row',
     backgroundColor: Palette.bgSurface,
     borderTopWidth: 0.8,
     borderTopColor: Palette.borderDefault,
     paddingTop: 8,
     paddingHorizontal: 8,
+  },
+  barPreview: {
+    maxWidth: 600,
   },
   item: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center', gap: 3 },
   indicator: {
@@ -162,7 +232,7 @@ const styles = StyleSheet.create({
   labelActive: { color: Palette.textPrimary },
   scan: {
     position: 'absolute',
-    top: -30,
+    top: -22,
     width: 64,
     height: 64,
     borderRadius: 20,
@@ -172,5 +242,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  scanPressed: { opacity: 0.88 },
   scanIcon: { width: 30, height: 30 },
+  homeIndicator: {
+    position: 'absolute',
+    width: 134,
+    height: 5,
+    borderRadius: 3,
+    bottom: 8,
+    alignSelf: 'center',
+    left: '50%',
+    marginLeft: -67,
+    backgroundColor: Palette.bgInverse,
+  },
 });

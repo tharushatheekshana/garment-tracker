@@ -1,8 +1,8 @@
 # TrendyPass Gate Officer
 
 The Gate Officer flow uses the existing Expo SDK 58 / React Native stack, Expo Router,
-TrendyPass tokens, and bundled Barlow / JetBrains Mono fonts. The original Dispatch
-Home at `/` and Gate Security at `/gate` are preserved. Start the officer offline-sync flow at `/gate-officer`.
+TrendyPass tokens, and bundled Barlow / JetBrains Mono fonts. Dispatch Home lives at
+`/` and all Gate Security / Gate Officer screens live under `/gate`.
 
 ```bash
 npm install
@@ -14,15 +14,15 @@ SQLite module. See [Gate Officer setup, previews, backend, and verification](doc
 
 | Assigned screen | Preview path |
 | --- | --- |
-| Vehicle Released | `/vehicle-released?preview=design` |
-| Pass Rejected | `/pass-rejected?preview=design` |
-| Offline Sync Queue | `/sync-queue?preview=offline` |
-| All Scans Synced | `/sync-queue?preview=synced` |
-| Shipments | `/shipments?preview=design` |
+| Vehicle Released | `/gate/vehicle-released?preview=design` |
+| Pass Rejected | `/gate/pass-rejected?preview=design` |
+| Offline Sync Queue | `/gate/sync-queue?preview=offline` |
+| All Scans Synced | `/gate/sync-queue?preview=synced` |
+| Shipments | `/gate/shipments?preview=design` |
 
-Live screens use `/gate-officer`, `/scan`, `/shipments`, and `/sync-queue`. Scan outcomes open
-`/vehicle-released?scanId=…` or `/pass-rejected?scanId=…`. For an end-to-end local demo,
-open `/scan?demo=1`, load an unused sample pass, and press **Verify & release**.
+Live screens use `/gate`, `/gate/scanner`, `/gate/scan`, `/gate/shipments`, and `/gate/sync-queue`. Scan outcomes open
+`/gate/vehicle-released?scanId=…` or `/gate/pass-rejected?scanId=…`. For an end-to-end local demo,
+open `/gate/scan?demo=1`, load an unused sample pass, and press **Verify & release**.
 
 ## Original Expo setup
 

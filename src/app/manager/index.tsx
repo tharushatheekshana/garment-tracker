@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { TabBar, type TabName } from '@/components/tab-bar';
 import { FontFamily, Palette } from '@/constants/theme';
 import {
   MANAGER_KPI_ROW_1,
@@ -13,16 +12,6 @@ import {
 } from '@/data/manager-data';
 
 export default function ManagerHomeScreen() {
-  const handleTabPress = (tab: TabName) => {
-    if (tab === 'Alerts') {
-      router.replace('/manager/alerts');
-    } else if (tab === 'Shipments') {
-      router.push('/manager/shipment-detail');
-    } else if (tab === 'Profile') {
-      router.push({ pathname: '/profile', params: { role: 'manager' } });
-    }
-  };
-
   return (
     <View style={styles.page}>
       <SafeAreaView edges={['top']} style={styles.page}>
@@ -136,7 +125,6 @@ export default function ManagerHomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-      <TabBar role="manager" active="Home" onTabPress={handleTabPress} />
     </View>
   );
 }
@@ -149,7 +137,7 @@ const styles = StyleSheet.create({
   content: {
     gap: 14,
     paddingTop: 6,
-    paddingBottom: 16,
+    paddingBottom: 24,
   },
   greeting: {
     flexDirection: 'row',

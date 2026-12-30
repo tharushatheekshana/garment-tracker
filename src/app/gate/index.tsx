@@ -3,20 +3,33 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Notice } from '@/components/gate/screen';
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { TabBar } from '@/components/tab-bar';
 import { FontFamily, Palette } from '@/constants/theme';
 import { GATE_TRANSFERS } from '@/data/gate-transfers';
+import { useGateQueue } from '@/hooks/use-gate-queue';
 
 // shortcut: static shift counters from the Figma mock; replace with the gate summary API.
 const GATE_STATS = [
-  { label: 'Out today', value: 14, danger: false },
-  { label: 'In today', value: 9, danger: false },
-  { label: 'Flagged', value: 1, danger: true },
+  { label: 'Out today', value: 14, danger: false, route: '/gate/shipments' as const },
+  { label: 'In today', value: 9, danger: false, route: '/gate/shipments' as const },
+  { label: 'Flagged', value: 1, danger: true, route: '/manager/alerts' as const },
 ] as const;
 
 export default function GateHomeScreen() {
+  const queueState = useGateQueue();
+  const isOffline = queueState.ready && !queueState.online;
+  const waiting = queueState.scans.filter((scan) => scan.status === 'pending').length;
+  const statusLabel = isOffline
+    ? waiting > 0
+      ? `Offline · ${waiting} queued`
+      : 'Offline'
+    : waiting > 0
+      ? `Syncing · ${waiting}`
+      : 'Online';
+  const statusTone = isOffline || waiting > 0 ? 'warning' : 'success';
+
   return (
     <View style={styles.page}>
       <SafeAreaView edges={['top']} style={styles.page}>
@@ -36,7 +49,12 @@ export default function GateHomeScreen() {
           </View>
 
           <View style={styles.chips}>
-            <StatusChip label="Online" status="success" dot />
+            <Pressable
+              onPress={() => router.push('/gate/sync-queue')}
+              accessibilityRole="button"
+              accessibilityLabel="Open gate sync queue">
+              <StatusChip label={statusLabel} status={statusTone} dot />
+            </Pressable>
             <Pressable
               onPress={() => router.replace('/receiving')}
               accessibilityRole="button"
@@ -44,6 +62,15 @@ export default function GateHomeScreen() {
               <StatusChip label="Role: Gate Security" status="neutral" />
             </Pressable>
           </View>
+
+          {isOffline ? (
+            <View style={styles.offlineNoticeWrap}>
+              <Notice tone="warning">
+                You can keep scanning offline. Vehicles must stay at the gate until their passes are
+                verified.
+              </Notice>
+            </View>
+          ) : null}
 
           <View style={styles.ctaWrap}>
             <Pressable
@@ -62,19 +89,31 @@ export default function GateHomeScreen() {
           </View>
 
           <View style={styles.stats}>
-            {GATE_STATS.map(({ label, value, danger }) => (
-              <View key={label} style={[styles.stat, danger && styles.statDanger]}>
+            {GATE_STATS.map(({ label, value, danger, route }) => (
+              <Pressable
+                key={label}
+                onPress={() => router.push(route)}
+                accessibilityRole="button"
+                accessibilityLabel={`${label}: ${value}`}
+                style={({ pressed }) => [
+                  styles.stat,
+                  danger && styles.statDanger,
+                  pressed && styles.pressed,
+                ]}>
                 <Text style={[styles.eyebrow, danger && styles.dangerText]} numberOfLines={1}>
                   {label}
                 </Text>
                 <Text style={[styles.statValue, danger && styles.dangerText]}>{value}</Text>
-              </View>
+              </Pressable>
             ))}
           </View>
 
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>RECENT AT THIS GATE</Text>
-            <Pressable accessibilityRole="link" hitSlop={8}>
+            <Pressable
+              onPress={() => router.push('/gate/shipments')}
+              accessibilityRole="link"
+              hitSlop={8}>
               <Text style={styles.seeAll}>See all</Text>
             </Pressable>
           </View>
@@ -95,7 +134,6 @@ export default function GateHomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-      <TabBar active="Home" onScanPress={() => router.push('/gate/scanner')} />
     </View>
   );
 }
@@ -107,7 +145,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingTop: 6,
-    paddingBottom: 20,
+    paddingBottom: 24,
   },
   greeting: {
     flexDirection: 'row',
@@ -148,6 +186,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    paddingTop: 12,
+    paddingHorizontal: 20,
+  },
+  offlineNoticeWrap: {
     paddingTop: 12,
     paddingHorizontal: 20,
   },

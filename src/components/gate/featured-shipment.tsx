@@ -1,29 +1,78 @@
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StatusChip } from '@/components/status-chip';
 import { FontFamily, Palette } from '@/constants/theme';
 import type { Shipment } from '@/types/gate';
 import { gateTime } from '@/utils/gate-format';
 
-export function FeaturedShipment({ shipment }: { shipment: Shipment }) {
-  return <View style={styles.card}>
-    <View style={styles.top}><Text style={styles.id}>{shipment.id}</Text><StatusChip label="In transit" status="info" dot /></View>
-    <View style={styles.route}>
-      <View><Text style={styles.label}>FROM</Text><Text style={styles.place}>{shipment.from}</Text><Text style={styles.time}>{gateTime(shipment.departed)}</Text></View>
-      <View style={styles.track} accessibilityLabel={`${shipment.from} to ${shipment.to}`}>
-        <View style={styles.line} /><View style={styles.truck}><Image source={require('@/assets/images/gate/route-truck.svg')} style={{ width: 16, height: 16 }} /></View>
+export function FeaturedShipment({
+  shipment,
+  onPress,
+}: {
+  shipment: Shipment;
+  onPress?: () => void;
+}) {
+  const content = (
+    <>
+      <View style={styles.top}>
+        <Text style={styles.id}>{shipment.id}</Text>
+        <StatusChip label="In transit" status="info" dot />
       </View>
-      <View style={styles.destination}><Text style={styles.label}>TO</Text><Text style={styles.place}>{shipment.to}</Text><Text style={styles.time}>ETA {shipment.expectedArrival}</Text></View>
-    </View>
-    <View style={styles.bottom}>
-      <Text style={styles.quantity}><Text style={styles.bold}>{shipment.pieces.toLocaleString('en-US')}</Text> pcs · {shipment.style}</Text>
-      <Text style={styles.plate}>{shipment.vehicle}</Text>
-    </View>
-  </View>;
+      <View style={styles.route}>
+        <View>
+          <Text style={styles.label}>FROM</Text>
+          <Text style={styles.place}>{shipment.from}</Text>
+          <Text style={styles.time}>{gateTime(shipment.departed)}</Text>
+        </View>
+        <View style={styles.track} accessibilityLabel={`${shipment.from} to ${shipment.to}`}>
+          <View style={styles.line} />
+          <View style={styles.truck}>
+            <Image
+              source={require('@/assets/images/gate/route-truck.svg')}
+              style={{ width: 16, height: 16 }}
+            />
+          </View>
+        </View>
+        <View style={styles.destination}>
+          <Text style={styles.label}>TO</Text>
+          <Text style={styles.place}>{shipment.to}</Text>
+          <Text style={styles.time}>ETA {shipment.expectedArrival}</Text>
+        </View>
+      </View>
+      <View style={styles.bottom}>
+        <Text style={styles.quantity}>
+          <Text style={styles.bold}>{shipment.pieces.toLocaleString('en-US')}</Text> pcs ·{' '}
+          {shipment.style}
+        </Text>
+        <Text style={styles.plate}>{shipment.vehicle}</Text>
+      </View>
+    </>
+  );
+
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${shipment.id} In transit`}
+        style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+        {content}
+      </Pressable>
+    );
+  }
+
+  return <View style={styles.card}>{content}</View>;
 }
 const styles = StyleSheet.create({
-  card: { padding: 16, borderWidth: 1.6, borderColor: Palette.borderStrong, borderRadius: 14, backgroundColor: Palette.bgSurface },
+  card: {
+    padding: 16,
+    borderWidth: 1.6,
+    borderColor: Palette.borderStrong,
+    borderRadius: 14,
+    backgroundColor: Palette.bgSurface,
+  },
+  pressed: { opacity: 0.88 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   id: { fontFamily: FontFamily.mono, fontSize: 17, lineHeight: 23, color: Palette.textPrimary },
   route: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingTop: 14 },

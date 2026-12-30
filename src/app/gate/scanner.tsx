@@ -8,6 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StatusChip } from '@/components/status-chip';
 import { FontFamily, Palette } from '@/constants/theme';
 import { DEFAULT_GATE_TRANSFER } from '@/data/gate-transfers';
+import { useGateQueue } from '@/hooks/use-gate-queue';
 
 type ScanMode = 'exit' | 'entry';
 
@@ -16,6 +17,17 @@ export default function QrScannerScreen() {
   const { mode: initialMode, gate } = useLocalSearchParams<{ mode?: string; gate?: string }>();
   const [mode, setMode] = useState<ScanMode>(initialMode === 'entry' ? 'entry' : 'exit');
   const [torchOn, setTorchOn] = useState(false);
+  const queueState = useGateQueue();
+  const isOffline = queueState.ready && !queueState.online;
+  const waiting = queueState.scans.filter((scan) => scan.status === 'pending').length;
+  const statusLabel = isOffline
+    ? waiting > 0
+      ? `Offline · ${waiting}`
+      : 'Offline'
+    : waiting > 0
+      ? `Queue · ${waiting}`
+      : 'Online';
+  const statusTone = isOffline || waiting > 0 ? 'warning' : 'success';
   const gateDisplay = gate?.trim() || 'Main · Sewing Plant';
 
   const handleClose = () => {
@@ -108,11 +120,37 @@ export default function QrScannerScreen() {
 
           <Text style={styles.promptTitle}>Point at the Master QR pass</Text>
           <Text style={styles.promptSubtitle}>Scanning starts automatically</Text>
+
+          <View style={styles.helperLinks}>
+            <Pressable
+              onPress={() => router.push('/gate/scan')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Verify signed QR pass or scan offline"
+              style={({ pressed }) => [pressed && styles.pressed]}>
+              <Text style={styles.helperLink}>Verify signed pass</Text>
+            </Pressable>
+            <Text style={styles.helperDivider}>·</Text>
+            <Pressable
+              onPress={() => router.push('/gate/camera-blocked')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Camera access help"
+              style={({ pressed }) => [pressed && styles.pressed]}>
+              <Text style={styles.helperLink}>Camera blocked?</Text>
+            </Pressable>
+          </View>
         </View>
 
         <View style={[styles.bottomWrap, { paddingBottom: Math.max(bottom, 44) }]}>
           <View style={styles.bottomBar}>
-            <StatusChip label="Online" status="success" dot />
+            <Pressable
+              onPress={() => router.push('/gate/sync-queue')}
+              accessibilityRole="button"
+              accessibilityLabel="Open gate sync queue"
+              style={({ pressed }) => [pressed && styles.pressed]}>
+              <StatusChip label={statusLabel} status={statusTone} dot />
+            </Pressable>
             <Text style={styles.gateLabel} numberOfLines={1}>
               Gate: {gateDisplay}
             </Text>
@@ -257,6 +295,23 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#9aa0a8',
     textAlign: 'center',
+  },
+  helperLinks: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  helperLink: {
+    fontFamily: FontFamily.bodySemiBold,
+    fontSize: 13,
+    color: '#c9cdd3',
+    textDecorationLine: 'underline',
+  },
+  helperDivider: {
+    fontFamily: FontFamily.bodyRegular,
+    fontSize: 13,
+    color: '#737982',
   },
   bottomWrap: {
     paddingHorizontal: 20,

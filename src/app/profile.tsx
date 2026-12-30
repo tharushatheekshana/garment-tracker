@@ -1,5 +1,5 @@
 import { useCameraPermissions } from 'expo-camera';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/action-button';
 import { OptionPickerModal } from '@/components/option-picker-modal';
 import { StatusChip } from '@/components/status-chip';
-import { TabBar, type TabBarRole, type TabName } from '@/components/tab-bar';
 import { FontFamily, Palette } from '@/constants/theme';
 import { DEFAULT_USER_PROFILE, LANGUAGE_OPTIONS } from '@/data/account';
 import { useAccountPreferences } from '@/hooks/use-account-preferences';
@@ -22,9 +21,6 @@ function formatCurrentClock(): string {
 }
 
 export default function ProfileScreen() {
-  const { role } = useLocalSearchParams<{ role?: string }>();
-  const tabRole: TabBarRole = role === 'manager' ? 'manager' : 'officer';
-
   const { employeeId, branchShortName, language, scanSoundEnabled, setLanguage, toggleScanSound } =
     useAccountPreferences();
   const gateQueue = useGateQueue();
@@ -33,25 +29,12 @@ export default function ProfileScreen() {
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [lastSyncedLabel, setLastSyncedLabel] = useState('11:41 · just now');
 
+  const isOffline = gateQueue.ready && !gateQueue.online;
   const pendingCount = gateQueue.scans.filter((scan) => scan.status === 'pending').length;
-  const connectionLabel = gateQueue.online
-    ? `Online · ${pendingCount} queued`
-    : `Offline · ${pendingCount} queued`;
+  const connectionLabel = isOffline
+    ? `Offline · ${pendingCount} queued`
+    : `Online · ${pendingCount} queued`;
   const cameraDenied = cameraPermission?.status === 'denied';
-
-  const handleTabPress = (tab: TabName) => {
-    if (tab === 'Home') {
-      router.replace(tabRole === 'manager' ? '/manager' : '/gate');
-      return;
-    }
-    if (tab === 'Shipments') {
-      router.push(tabRole === 'manager' ? '/manager/shipment-detail' : '/shipments');
-      return;
-    }
-    if (tab === 'Alerts') {
-      router.push('/manager/alerts');
-    }
-  };
 
   const handleSyncPress = () => {
     void gateQueue.queue.retry();
@@ -158,7 +141,7 @@ export default function ProfileScreen() {
               <Text style={styles.fieldLabel}>Device &amp; sync</Text>
               <View style={styles.listCard}>
                 <Pressable
-                  onPress={() => router.push('/sync-queue')}
+                  onPress={() => router.push('/gate/sync-queue')}
                   accessibilityRole="button"
                   accessibilityLabel={`Connection: ${connectionLabel}. View sync queue.`}
                   style={({ pressed }) => [
@@ -169,7 +152,7 @@ export default function ProfileScreen() {
                   <Text style={styles.rowLabel}>Connection</Text>
                   <StatusChip
                     label={connectionLabel}
-                    status={gateQueue.online ? 'success' : 'warning'}
+                    status={isOffline ? 'warning' : 'success'}
                     dot
                   />
                 </Pressable>
@@ -248,13 +231,6 @@ export default function ProfileScreen() {
         </ScrollView>
       </SafeAreaView>
 
-      <TabBar
-        active="Profile"
-        role={tabRole}
-        onTabPress={handleTabPress}
-        onScanPress={() => router.push('/gate/scanner')}
-      />
-
       <OptionPickerModal
         visible={languagePickerOpen}
         title="Language"
@@ -277,7 +253,7 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: 10,
-    paddingBottom: 12,
+    paddingBottom: 24,
   },
   appBar: {
     paddingTop: 8,

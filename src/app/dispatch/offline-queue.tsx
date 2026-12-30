@@ -92,7 +92,7 @@ export default function OfflineDispatchQueueScreen() {
           <ActionButton
             variant="accent"
             label="Create offline dispatch"
-            onPress={() => router.push('/new-dispatch')}
+            onPress={() => router.push('/dispatch/new-dispatch')}
           />
           <ActionButton variant="outline" label="Retry sync now" onPress={handleRetrySync} />
         </View>
