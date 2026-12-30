@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -37,12 +38,14 @@ const BASE_TABS: readonly TabItem[] = [
 export function TabBar({
   active = 'Home',
   role = 'officer',
+  officer = false,
   onScanPress,
   onHomePress,
   onTabPress,
 }: {
   active?: TabName;
   role?: TabBarRole;
+  officer?: boolean;
   onScanPress?: () => void;
   onHomePress?: () => void;
   onTabPress?: (tab: TabName) => void;
@@ -58,45 +61,74 @@ export function TabBar({
       onTabPress(label);
       return;
     }
-    if (label === 'Home' && onHomePress) {
-      onHomePress();
+    if (label === 'Home') {
+      if (onHomePress) {
+        onHomePress();
+      } else if (officer) {
+        router.navigate('/gate-officer');
+      }
+      return;
+    }
+    if (label === 'Shipments' && officer) {
+      router.navigate('/shipments');
     }
   };
 
+  const handleScanPress = onScanPress ?? (officer ? () => router.navigate('/scan') : undefined);
+
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(bottom, 22) }]}>
-      {entries.map((tab) =>
-        tab ? (
+      {entries.map((tab) => {
+        if (!tab) {
+          return (
+            <View key="scan" style={styles.item}>
+              <Pressable
+                onPress={handleScanPress}
+                style={({ pressed }) => [
+                  styles.scan,
+                  officer && { top: -20 },
+                  pressed && { opacity: 0.88 },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Scan">
+                <Image
+                  source={require('@/assets/images/dispatch/tab-scan.svg')}
+                  style={styles.scanIcon}
+                />
+              </Pressable>
+            </View>
+          );
+        }
+
+        const isSelected = tab.label === active;
+        const isDisabled = officer && !onTabPress && (tab.label === 'Alerts' || tab.label === 'Profile');
+        const iconSource =
+          officer && tab.label === 'Home' && !isSelected
+            ? require('@/assets/images/gate/tab-home.svg')
+            : officer && tab.label === 'Shipments' && isSelected
+              ? require('@/assets/images/gate/tab-shipments.svg')
+              : isSelected && tab.activeIcon
+                ? tab.activeIcon
+                : tab.icon;
+
+        return (
           <Pressable
             key={tab.label}
-            onPress={() => handlePress(tab.label)}
+            onPress={isDisabled ? undefined : () => handlePress(tab.label)}
+            disabled={isDisabled}
             style={styles.item}
             accessibilityRole="tab"
-            accessibilityState={{ selected: tab.label === active }}>
-            {tab.label === active && <View style={styles.indicator} />}
-            <Image
-              source={tab.label === active && tab.activeIcon ? tab.activeIcon : tab.icon}
-              style={styles.icon}
-            />
-            <Text style={[styles.label, tab.label === active && styles.labelActive]}>
+            aria-selected={isSelected}
+            aria-disabled={isDisabled}
+            accessibilityState={{ selected: isSelected, disabled: isDisabled }}>
+            {isSelected && <View style={styles.indicator} />}
+            <Image source={iconSource} style={styles.icon} />
+            <Text style={[styles.label, isSelected && styles.labelActive]}>
               {tab.label}
             </Text>
           </Pressable>
-        ) : (
-          <View key="scan" style={styles.item}>
-            <Pressable
-              onPress={onScanPress}
-              style={({ pressed }) => [styles.scan, pressed && { opacity: 0.88 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Scan">
-              <Image
-                source={require('@/assets/images/dispatch/tab-scan.svg')}
-                style={styles.scanIcon}
-              />
-            </Pressable>
-          </View>
-        ),
-      )}
+        );
+      })}
     </View>
   );
 }

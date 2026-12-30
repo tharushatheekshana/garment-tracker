@@ -9,6 +9,8 @@ type Props = {
   status: ChipStatus;
   statusLabel: string;
   statusDot?: boolean;
+  dot?: boolean;
+  compact?: boolean;
   onPress?: () => void;
 };
 
@@ -18,15 +20,17 @@ export function ShipmentRowCard({
   status,
   statusLabel,
   statusDot,
+  dot,
+  compact,
   onPress,
 }: Props) {
   const content = (
     <>
       <View style={styles.text}>
-        <Text style={styles.id}>{id}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+        <Text style={[styles.id, compact && styles.compactId]}>{id}</Text>
+        <Text style={[styles.subtitle, compact && styles.compactSubtitle]}>{subtitle}</Text>
       </View>
-      <StatusChip label={statusLabel} status={status} dot={statusDot} />
+      <StatusChip label={statusLabel} status={status} dot={statusDot ?? dot} />
     </>
   );
 
@@ -36,13 +40,13 @@ export function ShipmentRowCard({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${id} ${statusLabel}`}
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.card, compact && styles.compact, pressed && styles.pressed]}>
         {content}
       </Pressable>
     );
   }
 
-  return <View style={styles.card}>{content}</View>;
+  return <View style={[styles.card, compact && styles.compact]}>{content}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -60,6 +64,9 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   text: { flex: 1, gap: 2 },
+  compact: { minHeight: 60, paddingVertical: 1.5 },
+  compactId: { lineHeight: 18 },
+  compactSubtitle: { lineHeight: 17 },
   id: { fontFamily: FontFamily.mono, fontSize: 14, color: Palette.textPrimary },
   subtitle: { fontFamily: FontFamily.bodyRegular, fontSize: 14, color: Palette.textMuted },
 });

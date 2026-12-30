@@ -73,6 +73,7 @@ export const Palette = {
   textOnInverse: '#ffffff',
   textOnAccentMuted: '#3a2e00',
   textOnInverseMuted: '#b8bcc4',
+  textInverseMuted: '#b8bcc4',
   textSuccessDetail: '#245c3c',
   dangerOverlay: 'rgba(0, 0, 0, 0.18)',
   buttonBevel: 'rgba(0, 0, 0, 0.15)',
