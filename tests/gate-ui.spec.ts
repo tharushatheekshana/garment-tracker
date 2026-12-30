@@ -200,3 +200,39 @@ test('real offline queue survives retries, reconnects once and persists acknowle
   await expect(page.getByRole('heading', { name: 'ALL SCANS SYNCED' })).toBeVisible();
   expect(uploads).toBe(1);
 });
+
+test('entry check renders transit design and ENTRY · RECEIVE scans route to it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await visit(page, '/gate/scanner');
+  await page.getByRole('tab', { name: 'ENTRY · RECEIVE' }).click();
+  await page.getByRole('button', { name: /Master QR pass viewfinder/ }).click();
+  await expect(page).toHaveURL(/\/gate\/entry-check/);
+  await expect(page.getByText('Entry Check', { exact: true })).toBeVisible();
+  await expect(page.getByText('Main Gate · Washing Plant', { exact: true })).toBeVisible();
+  await expect(page.getByText('VALID TRANSIT PASS', { exact: true })).toBeVisible();
+  await expect(page.getByText('Exited Biyagama · 09:41 · 1h 43m ago', { exact: true })).toBeVisible();
+  await expect(page.getByText('TRF-2610-0418', { exact: true })).toBeVisible();
+  await expect(page.getByText('In transit', { exact: true })).toBeVisible();
+  await expect(page.getByText('Nimal Perera · Seal #8841', { exact: true })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.locator('img').count()).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('img').evaluateAll(nodes => nodes.every(img => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: '.artifacts/screens/gate-entry-check-390.png' });
+
+  await page.getByRole('button', { name: 'Admit vehicle · Receiving' }).click();
+  await expect(page.getByText(/Confirm both arriving vehicle and driver & seal check/)).toBeVisible();
+  await page.getByRole('checkbox', { name: /Confirm driver and seal check/ }).click();
+  await page.getByRole('button', { name: 'Admit vehicle · Receiving' }).click();
+  await expect(page).toHaveURL(/\/receiving\/piece-count/);
+
+  await visit(page, '/gate/scan?mode=entry');
+  await page.getByRole('textbox', { name: 'Signed pass', exact: true }).fill('TRF-2610-0418');
+  await page.getByRole('textbox', { name: 'Vehicle plate', exact: true }).fill('WP LB-4521');
+  await page.getByRole('button', { name: 'Verify & check entry' }).click();
+  await expect(page).toHaveURL(/\/gate\/entry-check/);
+  expect(errors).toEqual([]);
+});

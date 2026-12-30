@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,7 @@ function formatTransferId(digits: string): string {
 
 export default function ManualPassIdScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [digits, setDigits] = useState('26100418');
 
   const formattedId = formatTransferId(digits);
@@ -53,7 +54,7 @@ export default function ManualPassIdScreen() {
   const handleLookup = () => {
     if (digits.length < 4) return;
     router.push({
-      pathname: '/gate/exit-check',
+      pathname: mode === 'entry' ? '/gate/entry-check' : '/gate/exit-check',
       params: { id: formattedId, source: 'manual' },
     });
   };

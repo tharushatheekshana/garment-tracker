@@ -41,8 +41,8 @@ export default function QrScannerScreen() {
   const handleSimulatedScan = () => {
     if (mode === 'entry') {
       router.push({
-        pathname: '/receiving/piece-count',
-        params: { id: DEFAULT_GATE_TRANSFER.id },
+        pathname: '/gate/entry-check',
+        params: { id: DEFAULT_GATE_TRANSFER.id, mode },
       });
       return;
     }
@@ -123,7 +123,7 @@ export default function QrScannerScreen() {
 
           <View style={styles.helperLinks}>
             <Pressable
-              onPress={() => router.push('/gate/scan')}
+              onPress={() => router.push({ pathname: '/gate/scan', params: { mode } })}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Verify signed QR pass or scan offline"
@@ -155,7 +155,7 @@ export default function QrScannerScreen() {
               Gate: {gateDisplay}
             </Text>
             <Pressable
-              onPress={() => router.push('/gate/manual-pass')}
+              onPress={() => router.push({ pathname: '/gate/manual-pass', params: { mode } })}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Type pass ID manually"
