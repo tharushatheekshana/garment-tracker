@@ -1,5 +1,6 @@
 import { GateError, getGateDatabase } from '@/server/gate-database';
 import { apiError, authorize, jsonResponse } from '@/server/gate-http';
+import { triggerNotificationDelivery } from '@/server/notification-worker';
 import type { ScanMode } from '@/types/gate';
 
 export function GET(request: Request) {
@@ -24,6 +25,7 @@ export function GET(request: Request) {
     const reason = searchParams.get('reason') ?? undefined;
 
     const result = db.lookupPass({ transferId: id, officerId, mode, reason });
+    triggerNotificationDelivery();
     if (!result.found) {
       return Response.json(
         { error: 'Transfer pass not found.', ...result },

@@ -10,6 +10,11 @@ import type {
   GateSummary,
   ManualLookupAuditEntry,
   ManualLookupResponse,
+  NotificationChannel,
+  NotificationKind,
+  NotificationRecord,
+  NotificationStatus,
+  NotificationSummary,
   ScanMode,
   ScanRequest,
   ScanResult,
@@ -25,6 +30,47 @@ function normalizeVehicle(value: string) {
 
 function normalizeSeal(value: string) {
   return value.replace(/[#\s-]/g, '').toUpperCase();
+}
+
+const CHANNELS_BY_KIND: Record<NotificationKind, readonly NotificationChannel[]> = {
+  'receiving-gate': ['push', 'email'],
+  'receiving-bay': ['push', 'sms'],
+  'security-alert': ['push', 'sms', 'email'],
+  'supervisor-audit': ['push', 'email'],
+};
+
+function recipientFor(kind: NotificationKind, channel: NotificationChannel): string {
+  if (channel === 'push') {
+    return process.env.GATE_PUSH_RECIPIENT_TOKEN?.trim() || `topic:${kind}`;
+  }
+  if (channel === 'sms') {
+    return process.env.GATE_SUPERVISOR_PHONE?.trim() || 'supervisor-sms';
+  }
+  if (kind === 'receiving-gate' || kind === 'receiving-bay') {
+    return process.env.GATE_RECEIVING_EMAIL?.trim() || 'receiving@trendypass.local';
+  }
+  return process.env.GATE_SUPERVISOR_EMAIL?.trim() || 'supervisor@trendypass.local';
+}
+
+function parseNotificationRow(row: Record<string, unknown>): NotificationRecord {
+  return {
+    id: String(row.id),
+    eventId: String(row.event_id || row.id),
+    kind: String(row.kind) as NotificationKind,
+    channel: (String(row.channel || 'push') as NotificationChannel),
+    recipient: String(row.recipient || ''),
+    subject: String(row.subject || ''),
+    body: String(row.body || ''),
+    payload: JSON.parse(String(row.payload || '{}')) as Record<string, unknown>,
+    status: (String(row.status || (row.delivered_at ? 'delivered' : 'pending')) as NotificationStatus),
+    attempts: Number(row.attempts ?? 0),
+    maxAttempts: Number(row.max_attempts ?? 5),
+    nextAttemptAt: String(row.next_attempt_at || ''),
+    lastError: row.last_error == null ? null : String(row.last_error),
+    providerMessageId: row.provider_message_id == null ? null : String(row.provider_message_id),
+    createdAt: String(row.created_at || ''),
+    deliveredAt: row.delivered_at == null ? null : String(row.delivered_at),
+  };
 }
 
 export class GateError extends Error {
@@ -52,10 +98,88 @@ export class GateDatabase {
         reason TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL, delivered_at TEXT);`);
+      CREATE TABLE IF NOT EXISTS notifications (
+        id TEXT PRIMARY KEY,
+        event_id TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL,
+        channel TEXT NOT NULL DEFAULT 'push',
+        recipient TEXT NOT NULL DEFAULT '',
+        subject TEXT NOT NULL DEFAULT '',
+        body TEXT NOT NULL DEFAULT '',
+        payload TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        attempts INTEGER NOT NULL DEFAULT 0,
+        max_attempts INTEGER NOT NULL DEFAULT 5,
+        next_attempt_at TEXT NOT NULL DEFAULT '',
+        last_error TEXT,
+        provider_message_id TEXT,
+        created_at TEXT NOT NULL DEFAULT '',
+        delivered_at TEXT
+      );`);
+    this.ensureNotificationsSchema();
     this.db.prepare('INSERT OR IGNORE INTO meta VALUES (?, ?)').run('signing-secret', randomBytes(32).toString('hex'));
     this.secret = process.env.GATE_PASS_SECRET || String(this.db.prepare('SELECT value FROM meta WHERE key = ?').get('signing-secret')!.value);
     if (seed && !this.db.prepare('SELECT id FROM shipments LIMIT 1').get()) this.seed();
+  }
+  private ensureNotificationsSchema() {
+    const columns = new Set(
+      this.db
+        .prepare('PRAGMA table_info(notifications)')
+        .all()
+        .map((row) => String(row.name)),
+    );
+    const additions: readonly [string, string][] = [
+      ['event_id', "TEXT NOT NULL DEFAULT ''"],
+      ['channel', "TEXT NOT NULL DEFAULT 'push'"],
+      ['recipient', "TEXT NOT NULL DEFAULT ''"],
+      ['subject', "TEXT NOT NULL DEFAULT ''"],
+      ['body', "TEXT NOT NULL DEFAULT ''"],
+      ['status', "TEXT NOT NULL DEFAULT 'pending'"],
+      ['attempts', 'INTEGER NOT NULL DEFAULT 0'],
+      ['max_attempts', 'INTEGER NOT NULL DEFAULT 5'],
+      ['next_attempt_at', "TEXT NOT NULL DEFAULT ''"],
+      ['last_error', 'TEXT'],
+      ['provider_message_id', 'TEXT'],
+      ['created_at', "TEXT NOT NULL DEFAULT ''"],
+    ];
+    for (const [name, definition] of additions) {
+      if (!columns.has(name)) {
+        this.db.exec(`ALTER TABLE notifications ADD COLUMN ${name} ${definition}`);
+      }
+    }
+    this.db.exec(
+      'CREATE INDEX IF NOT EXISTS idx_notifications_due ON notifications (status, next_attempt_at)',
+    );
+  }
+  private enqueueNotificationEvent(
+    eventId: string,
+    kind: NotificationKind,
+    subject: string,
+    body: string,
+    payload: Record<string, unknown>,
+    createdAt: string,
+  ) {
+    const stmt = this.db.prepare(`
+      INSERT OR IGNORE INTO notifications (
+        id, event_id, kind, channel, recipient, subject, body, payload,
+        status, attempts, max_attempts, next_attempt_at, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 5, ?, ?)
+    `);
+    const serialized = JSON.stringify(payload);
+    for (const channel of CHANNELS_BY_KIND[kind]) {
+      stmt.run(
+        `${eventId}:${channel}`,
+        eventId,
+        kind,
+        channel,
+        recipientFor(kind, channel),
+        subject,
+        body,
+        serialized,
+        createdAt,
+        createdAt,
+      );
+    }
   }
   close() { this.db.close(); }
   private putShipment(shipment: Shipment, position = 100) {
@@ -104,7 +228,7 @@ export class GateDatabase {
       .all()
       .map((row) => String(row.created_at));
     const pendingRow = this.db
-      .prepare('SELECT COUNT(*) AS count FROM notifications WHERE delivered_at IS NULL')
+      .prepare("SELECT COUNT(*) AS count FROM notifications WHERE status IN ('pending', 'processing')")
       .get();
 
     const outIds = new Set<string>();
@@ -211,9 +335,14 @@ export class GateDatabase {
           audit.reason,
           audit.createdAt,
         );
-      this.db
-        .prepare('INSERT INTO notifications (id, kind, payload) VALUES (?, ?, ?)')
-        .run(audit.id, 'supervisor-audit', JSON.stringify(audit));
+      this.enqueueNotificationEvent(
+        audit.id,
+        'supervisor-audit',
+        `Manual pass lookup: ${audit.transferId}`,
+        `Officer ${audit.officerId} manually looked up ${audit.transferId} (${audit.mode}) — ${audit.found ? `status ${audit.shipmentStatus}` : 'not found'}.`,
+        audit,
+        createdAt,
+      );
       this.db.exec('COMMIT');
       return {
         transferId,
@@ -339,18 +468,112 @@ export class GateDatabase {
         }
       }
       this.db.prepare('INSERT INTO scans VALUES (?, ?, ?)').run(input.id, fingerprint, JSON.stringify(result));
-      const notificationKind =
+      const notificationKind: NotificationKind =
         result.outcome === 'released'
           ? 'receiving-gate'
           : result.outcome === 'admitted'
             ? 'receiving-bay'
             : 'security-alert';
-      this.db
-        .prepare('INSERT INTO notifications (id, kind, payload) VALUES (?, ?, ?)')
-        .run(input.id, notificationKind, JSON.stringify(result));
+      const notificationSubject =
+        result.outcome === 'released'
+          ? `Vehicle released: ${result.transferId}`
+          : result.outcome === 'admitted'
+            ? `Vehicle admitted at gate: ${result.transferId}`
+            : `Security alert (${result.reason ?? 'rejected'}): ${result.transferId}`;
+      const notificationBody =
+        result.outcome === 'released'
+          ? `${result.transferId} (${result.vehicle}) exited origin gate and is now in transit.`
+          : result.outcome === 'admitted'
+            ? `${result.transferId} (${result.vehicle}) passed entry & seal check and is proceeding to Receiving Bay.`
+            : `Gate pass ${result.transferId} (${result.vehicle}) was rejected (${result.reason ?? 'invalid-pass'}). Hold vehicle and notify supervisor.`;
+      this.enqueueNotificationEvent(
+        input.id,
+        notificationKind,
+        notificationSubject,
+        notificationBody,
+        result,
+        now,
+      );
       this.db.exec('COMMIT');
       return result;
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  notifications(filter?: {
+    status?: NotificationStatus;
+    channel?: NotificationChannel;
+    limit?: number;
+  }): { notifications: NotificationRecord[]; summary: NotificationSummary } {
+    const all = this.db
+      .prepare('SELECT * FROM notifications ORDER BY created_at DESC, id DESC')
+      .all()
+      .map((row) => parseNotificationRow(row as Record<string, unknown>));
+    const summary: NotificationSummary = {
+      total: all.length,
+      pending: all.filter((item) => item.status === 'pending').length,
+      processing: all.filter((item) => item.status === 'processing').length,
+      delivered: all.filter((item) => item.status === 'delivered').length,
+      failed: all.filter((item) => item.status === 'failed').length,
+    };
+    const safeLimit = Math.max(1, Math.min(200, Math.floor(filter?.limit ?? 50)));
+    const filtered = all
+      .filter((item) => (!filter?.status || item.status === filter.status))
+      .filter((item) => (!filter?.channel || item.channel === filter.channel))
+      .slice(0, safeLimit);
+    return { notifications: filtered, summary };
+  }
+  claimDueNotifications(limit = 20, nowIso = new Date().toISOString()): NotificationRecord[] {
+    const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const due = this.db
+        .prepare(
+          `SELECT * FROM notifications
+           WHERE status = 'pending'
+             AND (next_attempt_at = '' OR next_attempt_at <= ?)
+             AND attempts < max_attempts
+           ORDER BY created_at ASC, id ASC
+           LIMIT ?`,
+        )
+        .all(nowIso, safeLimit)
+        .map((row) => parseNotificationRow(row as Record<string, unknown>));
+      const claimStmt = this.db.prepare(
+        "UPDATE notifications SET status = 'processing', attempts = attempts + 1 WHERE id = ?",
+      );
+      for (const item of due) {
+        claimStmt.run(item.id);
+        item.status = 'processing';
+        item.attempts += 1;
+      }
+      this.db.exec('COMMIT');
+      return due;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  markNotificationDelivered(
+    id: string,
+    providerMessageId: string,
+    deliveredAt = new Date().toISOString(),
+  ) {
+    this.db
+      .prepare(
+        "UPDATE notifications SET status = 'delivered', provider_message_id = ?, delivered_at = ?, last_error = NULL WHERE id = ?",
+      )
+      .run(providerMessageId, deliveredAt, id);
+  }
+  markNotificationFailed(id: string, errorMessage: string, retryAt: string | null) {
+    if (retryAt) {
+      this.db
+        .prepare(
+          "UPDATE notifications SET status = 'pending', next_attempt_at = ?, last_error = ? WHERE id = ?",
+        )
+        .run(retryAt, errorMessage.slice(0, 500), id);
+    } else {
+      this.db
+        .prepare("UPDATE notifications SET status = 'failed', last_error = ? WHERE id = ?")
+        .run(errorMessage.slice(0, 500), id);
+    }
   }
   private nextDemoId(prefix = 5000): string {
     for (let attempt = 0; attempt < 100; attempt++) {
