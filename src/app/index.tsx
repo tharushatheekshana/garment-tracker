@@ -44,6 +44,12 @@ export default function DispatchHomeScreen() {
               accessibilityLabel="Open offline dispatch queue">
               <StatusChip label="Online" status="success" dot />
             </Pressable>
+            <Pressable
+              onPress={() => router.push('/dispatch/offline-queue')}
+              accessibilityRole="button"
+              accessibilityLabel="Open offline dispatch queue">
+              <StatusChip label="Online" status="success" dot />
+            </Pressable>
             <StatusChip label="Role: Dispatch" status="neutral" />
           </View>
 
@@ -99,8 +105,11 @@ export default function DispatchHomeScreen() {
       </SafeAreaView>
       <TabBar
         active="Home"
-        onShipmentsPress={() => router.push('/dispatch/my-dispatches')}
-        onScanPress={() => router.push('/new-dispatch')}
+        onTabPress={(tab) => {
+          if (tab === 'Shipments') router.push('/dispatch/my-dispatches');
+          if (tab === 'Alerts') router.push('/manager/alerts');
+        }}
+        onScanPress={() => router.push('/gate/scanner')}
       />
     </View>
   );

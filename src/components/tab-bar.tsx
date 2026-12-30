@@ -4,46 +4,83 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FontFamily, Palette } from '@/constants/theme';
 
-const TABS = [
-  { label: 'Home', icon: require('@/assets/images/dispatch/tab-home.svg') },
-  { label: 'Shipments', icon: require('@/assets/images/dispatch/tab-shipments.svg') },
-  null, // central scan button
-  { label: 'Alerts', icon: require('@/assets/images/dispatch/tab-alerts.svg') },
-  { label: 'Profile', icon: require('@/assets/images/dispatch/tab-profile.svg') },
+export type TabName = 'Home' | 'Shipments' | 'Alerts' | 'Profile';
+export type TabBarRole = 'officer' | 'manager';
+
+type TabItem = {
+  label: TabName;
+  icon: number;
+  activeIcon?: number;
+};
+
+const BASE_TABS: readonly TabItem[] = [
+  {
+    label: 'Home',
+    icon: require('@/assets/images/manager/tab-home-inactive.svg'),
+    activeIcon: require('@/assets/images/dispatch/tab-home.svg'),
+  },
+  {
+    label: 'Shipments',
+    icon: require('@/assets/images/dispatch/tab-shipments.svg'),
+  },
+  {
+    label: 'Alerts',
+    icon: require('@/assets/images/dispatch/tab-alerts.svg'),
+    activeIcon: require('@/assets/images/manager/tab-alerts-active.svg'),
+  },
+  {
+    label: 'Profile',
+    icon: require('@/assets/images/dispatch/tab-profile.svg'),
+  },
 ];
 
-// shortcut: Alerts and Profile tabs remain stubs until those screens exist.
 export function TabBar({
   active = 'Home',
+  role = 'officer',
   onScanPress,
   onHomePress,
-  onShipmentsPress,
+  onTabPress,
 }: {
-  active?: string;
+  active?: TabName;
+  role?: TabBarRole;
   onScanPress?: () => void;
   onHomePress?: () => void;
-  onShipmentsPress?: () => void;
+  onTabPress?: (tab: TabName) => void;
 }) {
   const { bottom } = useSafeAreaInsets();
+  const entries: readonly (TabItem | null)[] =
+    role === 'manager'
+      ? BASE_TABS
+      : [BASE_TABS[0], BASE_TABS[1], null, BASE_TABS[2], BASE_TABS[3]];
+
+  const handlePress = (label: TabName) => {
+    if (onTabPress) {
+      onTabPress(label);
+      return;
+    }
+    if (label === 'Home' && onHomePress) {
+      onHomePress();
+    }
+  };
+
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(bottom, 22) }]}>
-      {TABS.map((tab) =>
+      {entries.map((tab) =>
         tab ? (
           <Pressable
             key={tab.label}
-            onPress={
-              tab.label === 'Home'
-                ? onHomePress
-                : tab.label === 'Shipments'
-                  ? onShipmentsPress
-                  : undefined
-            }
+            onPress={() => handlePress(tab.label)}
             style={styles.item}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab.label === active }}>
             {tab.label === active && <View style={styles.indicator} />}
-            <Image source={tab.icon} style={styles.icon} />
-            <Text style={[styles.label, tab.label === active && styles.labelActive]}>{tab.label}</Text>
+            <Image
+              source={tab.label === active && tab.activeIcon ? tab.activeIcon : tab.icon}
+              style={styles.icon}
+            />
+            <Text style={[styles.label, tab.label === active && styles.labelActive]}>
+              {tab.label}
+            </Text>
           </Pressable>
         ) : (
           <View key="scan" style={styles.item}>
@@ -52,7 +89,10 @@ export function TabBar({
               style={({ pressed }) => [styles.scan, pressed && { opacity: 0.88 }]}
               accessibilityRole="button"
               accessibilityLabel="Scan">
-              <Image source={require('@/assets/images/dispatch/tab-scan.svg')} style={styles.scanIcon} />
+              <Image
+                source={require('@/assets/images/dispatch/tab-scan.svg')}
+                style={styles.scanIcon}
+              />
             </Pressable>
           </View>
         ),

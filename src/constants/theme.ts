@@ -68,11 +68,13 @@ export const Palette = {
   textPrimary: '#101317',
   textSecondary: '#2b3038',
   textMuted: '#6b7280',
+  textSubtle: '#9ca3af',
   textAccent: '#ffc629',
   textOnInverse: '#ffffff',
   textOnAccentMuted: '#3a2e00',
   textOnInverseMuted: '#b8bcc4',
   textSuccessDetail: '#245c3c',
+  dangerOverlay: 'rgba(0, 0, 0, 0.18)',
   buttonBevel: 'rgba(0, 0, 0, 0.15)',
   backdrop: 'rgba(16, 19, 23, 0.45)',
   status: {
@@ -92,6 +94,7 @@ export const FontFamily = {
   bodySemiBold: 'Barlow_600SemiBold',
   display: 'BarlowCondensed_800ExtraBold',
   mono: 'JetBrainsMono_700Bold',
+  monoRegular: 'JetBrainsMono_400Regular',
 } as const;
 
 export const Spacing = {

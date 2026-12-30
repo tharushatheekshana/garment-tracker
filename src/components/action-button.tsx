@@ -1,13 +1,16 @@
+import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import { FontFamily, Palette } from '@/constants/theme';
 
 export type ActionButtonVariant = 'accent' | 'primary' | 'outline' | 'danger';
+export type ActionButtonSize = 'large' | 'medium';
 
 type ActionButtonProps = {
   label: string;
   variant?: ActionButtonVariant;
-  compact?: boolean;
+  size?: ActionButtonSize;
+  leadingIcon?: ReactNode;
   onPress?: () => void;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -16,7 +19,8 @@ type ActionButtonProps = {
 export function ActionButton({
   label,
   variant = 'accent',
-  compact = false,
+  size = 'large',
+  leadingIcon,
   onPress,
   disabled = false,
   style,
@@ -30,7 +34,7 @@ export function ActionButton({
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.button,
-        compact && styles.compact,
+        size === 'medium' && styles.medium,
         variant === 'accent' && styles.accent,
         variant === 'primary' && styles.primary,
         variant === 'outline' && styles.outline,
@@ -39,10 +43,11 @@ export function ActionButton({
         disabled && styles.disabled,
         style,
       ]}>
+      {leadingIcon}
       <Text
         style={[
           styles.label,
-          compact && styles.labelCompact,
+          size === 'medium' && styles.labelMedium,
           (variant === 'primary' || variant === 'danger') && styles.labelOnInverse,
         ]}
         numberOfLines={1}>
@@ -63,10 +68,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  compact: {
+  medium: {
     height: 48,
-    borderRadius: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
+    gap: 8,
   },
   accent: {
     backgroundColor: Palette.bgAccent,
@@ -96,9 +101,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: Palette.textPrimary,
   },
-  labelCompact: {
-    fontSize: 17,
-    letterSpacing: 0.6,
+  labelMedium: {
+    fontSize: 16,
   },
   labelOnInverse: {
     color: Palette.textOnInverse,

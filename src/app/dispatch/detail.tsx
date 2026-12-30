@@ -110,14 +110,14 @@ export default function DispatchDetailScreen() {
           <View style={styles.secondaryRow}>
             <ActionButton
               variant="outline"
-              compact
+              size="medium"
               label="Edit details"
               onPress={() => router.push('/new-dispatch')}
               style={styles.halfButton}
             />
             <ActionButton
               variant="danger"
-              compact
+              size="medium"
               label="Void pass"
               onPress={() =>
                 router.push({ pathname: '/dispatch/cancel-dispatch', params: { id: transfer.id } })

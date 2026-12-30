@@ -121,8 +121,11 @@ export default function MyDispatchesScreen() {
 
       <TabBar
         active="Shipments"
-        onHomePress={() => router.replace('/')}
-        onScanPress={() => router.push('/new-dispatch')}
+        onTabPress={(tab) => {
+          if (tab === 'Home') router.replace('/');
+          if (tab === 'Alerts') router.push('/manager/alerts');
+        }}
+        onScanPress={() => router.push('/gate/scanner')}
       />
     </View>
   );
