@@ -40,7 +40,7 @@ export default function ManagerHomeScreen() {
               onPress={() => router.replace('/')}
               accessibilityRole="button"
               accessibilityLabel="Switch to Dispatch view">
-              <StatusChip label="4 branches" status="neutral" />
+              <StatusChip label="Role: Manager" status="neutral" />
             </Pressable>
           </View>
 
