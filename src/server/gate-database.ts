@@ -182,6 +182,20 @@ export class GateDatabase {
     }
   }
   close() { this.db.close(); }
+  getConnection() { return this.db; }
+  upsertShipment(shipment: Shipment, position = 100) {
+    this.putShipment(shipment, position);
+  }
+  enqueueNotification(
+    eventId: string,
+    kind: NotificationKind,
+    subject: string,
+    body: string,
+    payload: Record<string, unknown>,
+    createdAt = new Date().toISOString(),
+  ) {
+    this.enqueueNotificationEvent(eventId, kind, subject, body, payload, createdAt);
+  }
   private putShipment(shipment: Shipment, position = 100) {
     this.db.prepare('INSERT INTO shipments VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data').run(shipment.id, JSON.stringify(shipment), position);
   }

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,11 +9,35 @@ import { ScreenHeader } from '@/components/screen-header';
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { FontFamily, Palette } from '@/constants/theme';
 import { OFFLINE_DISPATCH_QUEUE, type OfflineDispatchItem } from '@/data/dispatch-transfers';
+import { dispatchApi } from '@/services/dispatch-api';
 
 export default function OfflineDispatchQueueScreen() {
   const { bottom } = useSafeAreaInsets();
   const [items, setItems] = useState<OfflineDispatchItem[]>([...OFFLINE_DISPATCH_QUEUE]);
   const [lastSynced, setLastSynced] = useState('Last synced 13:52 · 13 min ago');
+
+  useEffect(() => {
+    let active = true;
+    dispatchApi
+      .getOfflineQueue()
+      .then((res) => {
+        if (!active || res.queue.length === 0) return;
+        setItems(
+          res.queue.map((q) => ({
+            id: q.transferId,
+            routeSummary: q.routeSummary,
+            status: q.status,
+            statusLabel: q.statusLabel,
+          })),
+        );
+      })
+      .catch(() => {
+        // Keep local queue fallback when offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const queuedCount = items.filter((i) => i.status === 'queued').length;
 
@@ -25,7 +49,22 @@ export default function OfflineDispatchQueueScreen() {
     }
   };
 
-  const handleRetrySync = () => {
+  const handleRetrySync = async () => {
+    try {
+      const res = await dispatchApi.syncOfflineDispatches([]);
+      setItems(
+        res.queue.map((q) => ({
+          id: q.transferId,
+          routeSummary: q.routeSummary,
+          status: q.status,
+          statusLabel: q.statusLabel,
+        })),
+      );
+      setLastSynced('Last synced just now · All caught up');
+      return;
+    } catch {
+      // Fallback to optimistic local status when offline.
+    }
     setItems((prev) =>
       prev.map((item) => ({
         ...item,
