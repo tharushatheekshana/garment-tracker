@@ -7,6 +7,7 @@ import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
 import { TabBar } from '@/components/tab-bar';
 import { FontFamily, Palette } from '@/constants/theme';
+import { DISPATCH_TRANSFERS } from '@/data/dispatch-transfers';
 
 // shortcut: static sample data from the Figma mock; replace with the dispatch API.
 const STATS = [
@@ -15,11 +16,7 @@ const STATS = [
   { label: 'Flagged', value: 1, danger: true },
 ];
 
-const DISPATCHES = [
-  { id: 'TRF-2610-0421', subtitle: '→ Embroidery Sub. · WP NB-7810 · 600 pcs', status: 'neutral', statusLabel: 'Awaiting exit' },
-  { id: 'TRF-2610-0419', subtitle: '→ Finishing Kandy · WP LH-2290 · 1,240 pcs', status: 'info', statusLabel: 'In transit' },
-  { id: 'TRF-2610-0418', subtitle: '→ Washing Plant · WP LB-4521 · 1,480/1,500', status: 'danger', statusLabel: 'Short 20' },
-] as const;
+const TODAY_DISPATCHES = DISPATCH_TRANSFERS.slice(0, 3);
 
 export default function DispatchHomeScreen() {
   return (
@@ -41,7 +38,12 @@ export default function DispatchHomeScreen() {
           </View>
 
           <View style={styles.chips}>
-            <StatusChip label="Online" status="success" dot />
+            <Pressable
+              onPress={() => router.push('/dispatch/offline-queue')}
+              accessibilityRole="button"
+              accessibilityLabel="Open offline dispatch queue">
+              <StatusChip label="Online" status="success" dot />
+            </Pressable>
             <Pressable
               onPress={() => router.push('/gate')}
               accessibilityRole="button"
@@ -77,18 +79,37 @@ export default function DispatchHomeScreen() {
 
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Today&apos;s dispatches</Text>
-              <Pressable accessibilityRole="link" hitSlop={8}>
+              <Pressable
+                onPress={() => router.push('/dispatch/my-dispatches')}
+                accessibilityRole="link"
+                hitSlop={8}>
                 <Text style={styles.seeAll}>See all</Text>
               </Pressable>
             </View>
 
-            {DISPATCHES.map((d) => (
-              <ShipmentRowCard key={d.id} {...d} />
+            {TODAY_DISPATCHES.map((d) => (
+              <ShipmentRowCard
+                key={d.id}
+                id={d.id}
+                subtitle={d.homeSubtitle}
+                status={d.status}
+                statusLabel={d.statusLabel}
+                onPress={() =>
+                  router.push({ pathname: '/dispatch/detail', params: { id: d.id } })
+                }
+              />
             ))}
           </View>
         </ScrollView>
       </SafeAreaView>
-      <TabBar active="Home" onScanPress={() => router.push('/gate/scanner')} />
+      <TabBar
+        active="Home"
+        onTabPress={(tab) => {
+          if (tab === 'Shipments') router.push('/dispatch/my-dispatches');
+          if (tab === 'Alerts') router.push('/manager/alerts');
+        }}
+        onScanPress={() => router.push('/gate/scanner')}
+      />
     </View>
   );
 }
