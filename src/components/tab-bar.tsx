@@ -32,6 +32,7 @@ const BASE_TABS: readonly TabItem[] = [
   {
     label: 'Profile',
     icon: require('@/assets/images/dispatch/tab-profile.svg'),
+    activeIcon: require('@/assets/images/account/tab-profile-active.svg'),
   },
 ];
 
@@ -71,6 +72,10 @@ export function TabBar({
     }
     if (label === 'Shipments' && officer) {
       router.navigate('/shipments');
+      return;
+    }
+    if (label === 'Profile') {
+      router.navigate('/profile');
     }
   };
 
@@ -101,7 +106,7 @@ export function TabBar({
         }
 
         const isSelected = tab.label === active;
-        const isDisabled = officer && !onTabPress && (tab.label === 'Alerts' || tab.label === 'Profile');
+        const isDisabled = officer && !onTabPress && tab.label === 'Alerts';
         const iconSource =
           officer && tab.label === 'Home' && !isSelected
             ? require('@/assets/images/gate/tab-home.svg')

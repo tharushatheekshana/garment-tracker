@@ -24,6 +24,7 @@ export function FieldLabel({ children }: { children: string }) {
 type TextInputFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
   leading?: ReactNode;
+  trailing?: ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
   inputBoxStyle?: StyleProp<ViewStyle>;
 };
@@ -31,6 +32,7 @@ type TextInputFieldProps = Omit<TextInputProps, 'style'> & {
 export function TextInputField({
   label,
   leading,
+  trailing,
   containerStyle,
   inputBoxStyle,
   ...inputProps
@@ -47,6 +49,7 @@ export function TextInputField({
           style={[styles.textInput, Platform.OS === 'web' && styles.webTextInput]}
           {...inputProps}
         />
+        {trailing}
       </View>
     </View>
   );

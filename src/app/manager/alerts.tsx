@@ -37,6 +37,8 @@ export default function ManagerAlertsScreen() {
       router.replace('/manager');
     } else if (tab === 'Shipments') {
       router.push('/manager/shipment-detail');
+    } else if (tab === 'Profile') {
+      router.push({ pathname: '/profile', params: { role: 'manager' } });
     }
   };
 

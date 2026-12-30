@@ -124,6 +124,7 @@ export default function MyDispatchesScreen() {
         onTabPress={(tab) => {
           if (tab === 'Home') router.replace('/');
           if (tab === 'Alerts') router.push('/manager/alerts');
+          if (tab === 'Profile') router.push('/profile');
         }}
         onScanPress={() => router.push('/gate/scanner')}
       />
