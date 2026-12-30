@@ -111,15 +111,22 @@ function SyncQueueScreen({ preview }: { preview?: 'offline' | 'synced' }) {
                   accessibilityLabel={
                     scan.result ? `Open ${scan.transferId} scan result` : undefined
                   }
-                  onPress={() =>
+                  onPress={() => {
+                    if (scan.result?.outcome === 'admitted') {
+                      router.push({
+                        pathname: '/receiving/piece-count',
+                        params: { id: scan.result.transferId },
+                      });
+                      return;
+                    }
                     router.push({
                       pathname:
                         scan.result?.outcome === 'released'
                           ? '/gate/vehicle-released'
                           : '/gate/pass-rejected',
                       params: { scanId: scan.id },
-                    })
-                  }
+                    });
+                  }}
                   style={scan.status === 'synced' ? styles.muted : undefined}>
                   <ShipmentRowCard
                     id={scan.transferId}

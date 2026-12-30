@@ -19,6 +19,7 @@ export default function ScanScreen() {
   const [cameraDenied, setCameraDenied] = useState(false);
   const [token, setToken] = useState('');
   const [vehicle, setVehicle] = useState('');
+  const [sealNumber, setSealNumber] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -59,12 +60,17 @@ export default function ScanScreen() {
     const id = `scan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
     try {
       if (mode === 'entry') {
+        const trimmedSeal = sealNumber.trim();
         if (!state.online) {
           await state.queue.enqueue({
             id,
             token: token.trim(),
             vehicle: normalizedVehicle,
             scannedAt: new Date().toISOString(),
+            mode: 'entry',
+            ...(trimmedSeal ? { sealNumber: trimmedSeal } : {}),
+            sealIntact: true,
+            gate: 'Main Gate · Washing Plant',
             transferId: transferId ?? 'Unverified pass',
             kind: 'Entry',
             quantity: '',
@@ -78,6 +84,8 @@ export default function ScanScreen() {
           params: {
             id: transferId ?? DEFAULT_GATE_TRANSFER.id,
             vehicle: normalizedVehicle,
+            ...(token.trim().startsWith('TP1.') ? { token: token.trim() } : {}),
+            ...(trimmedSeal ? { seal: trimmedSeal } : {}),
           },
         });
         return;
@@ -87,6 +95,7 @@ export default function ScanScreen() {
         token: token.trim(),
         vehicle: normalizedVehicle,
         scannedAt: new Date().toISOString(),
+        mode: 'exit',
         transferId: transferId ?? 'Unverified pass',
         kind: 'Exit',
         quantity: '',
@@ -112,11 +121,12 @@ export default function ScanScreen() {
       setBusy(false);
     }
   };
-  const loadDemo = async (kind: 'fresh' | 'exited') => {
+  const loadDemo = async (kind: 'fresh' | 'exited' | 'inTransit' | 'voided') => {
     try {
       const data = (await gateApi.demoPasses())[kind];
       setToken(data.token);
       setVehicle(data.vehicle);
+      if (data.sealNumber) setSealNumber(data.sealNumber);
       setMessage('Sample pass loaded. Verify it to test the result screen.');
     } catch {
       setMessage('The sample pass could not be loaded. Check that the development server is running.');
@@ -229,20 +239,55 @@ export default function ScanScreen() {
           autoCorrect={false}
           maxLength={24}
         />
-        {message ? <Notice tone="warning">{message}</Notice> : null}
-        {__DEV__ && demo === '1' ? (
+        {mode === 'entry' ? (
           <>
-            <GateButton
-              label="Load unused sample pass"
-              variant="secondary"
-              onPress={() => void loadDemo('fresh')}
-            />
-            <GateButton
-              label="Load already-exited sample"
-              variant="secondary"
-              onPress={() => void loadDemo('exited')}
+            <Text style={gateStyles.strong}>Seal number (optional)</Text>
+            <TextInput
+              value={sealNumber}
+              onChangeText={setSealNumber}
+              placeholder="e.g. 8841"
+              accessibilityLabel="Seal number"
+              style={gateStyles.input}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={32}
             />
           </>
+        ) : null}
+        {message ? <Notice tone="warning">{message}</Notice> : null}
+        {__DEV__ && demo === '1' ? (
+          mode === 'entry' ? (
+            <>
+              <GateButton
+                label="Load in-transit sample pass"
+                variant="secondary"
+                onPress={() => void loadDemo('inTransit')}
+              />
+              <GateButton
+                label="Load voided sample pass"
+                variant="secondary"
+                onPress={() => void loadDemo('voided')}
+              />
+            </>
+          ) : (
+            <>
+              <GateButton
+                label="Load unused sample pass"
+                variant="secondary"
+                onPress={() => void loadDemo('fresh')}
+              />
+              <GateButton
+                label="Load already-exited sample"
+                variant="secondary"
+                onPress={() => void loadDemo('exited')}
+              />
+              <GateButton
+                label="Load voided sample pass"
+                variant="secondary"
+                onPress={() => void loadDemo('voided')}
+              />
+            </>
+          )
         ) : null}
       </View>
     </GateScreen>

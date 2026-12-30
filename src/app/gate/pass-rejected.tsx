@@ -37,7 +37,45 @@ export default function PassRejectedScreen() {
       setCallMessage(`Call your supervisor on ${phone}. This device could not open the dialer.`);
     }
   };
-  const alreadyExited = result?.reason === 'already-exited';
+  const rejectionCopy = (() => {
+    switch (result?.reason) {
+      case 'already-exited':
+        return {
+          description: 'This gate pass has already been used. Do not release the vehicle.',
+          chip: 'Already exited',
+        };
+      case 'already-arrived':
+        return {
+          description: 'This vehicle has already been admitted at the receiving gate.',
+          chip: 'Already arrived',
+        };
+      case 'not-in-transit':
+        return {
+          description: 'This shipment has not exited its origin gate yet. Hold the vehicle.',
+          chip: 'Not in transit',
+        };
+      case 'voided-pass':
+        return {
+          description: 'This gate pass has been voided and cancelled. Do not release or admit the vehicle.',
+          chip: 'Pass voided',
+        };
+      case 'seal-mismatch':
+        return {
+          description: 'The container seal did not match or was damaged. Hold the vehicle and alert the supervisor.',
+          chip: 'Seal mismatch',
+        };
+      case 'vehicle-mismatch':
+        return {
+          description: 'The vehicle does not match this gate pass. Do not release the vehicle.',
+          chip: 'Wrong vehicle',
+        };
+      default:
+        return {
+          description: 'This gate pass could not be verified. Do not release the vehicle.',
+          chip: 'Invalid pass',
+        };
+    }
+  })();
   return (
     <GateScreen
       previewTime={preview ? '09:52' : undefined}
@@ -58,13 +96,7 @@ export default function PassRejectedScreen() {
             <ResultHeading
               danger
               title="PASS REJECTED"
-              description={
-                alreadyExited
-                  ? 'This gate pass has already been used. Do not release the vehicle.'
-                  : result.reason === 'vehicle-mismatch'
-                    ? 'The vehicle does not match this gate pass. Do not release the vehicle.'
-                    : 'This gate pass could not be verified. Do not release the vehicle.'
-              }
+              description={rejectionCopy.description}
             />
             <DetailCard
               danger
@@ -83,13 +115,7 @@ export default function PassRejectedScreen() {
                   label: 'Pass status',
                   value: (
                     <StatusChip
-                      label={
-                        alreadyExited
-                          ? 'Already exited'
-                          : result.reason === 'vehicle-mismatch'
-                            ? 'Wrong vehicle'
-                            : 'Invalid pass'
-                      }
+                      label={rejectionCopy.chip}
                       status="danger"
                       dot
                       outlined

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,17 +11,32 @@ import { ScreenHeader } from '@/components/screen-header';
 import { StatusChip } from '@/components/status-chip';
 import { FontFamily, Palette } from '@/constants/theme';
 import { findGateTransfer } from '@/data/gate-transfers';
+import { useGateQueue } from '@/hooks/use-gate-queue';
+
+function createScanId() {
+  return `scan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
+}
 
 export default function EntryCheckScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { id, vehicle } = useLocalSearchParams<{ id?: string; vehicle?: string }>();
+  const { id, vehicle, token, seal } = useLocalSearchParams<{
+    id?: string;
+    vehicle?: string;
+    token?: string;
+    seal?: string;
+  }>();
   const transfer = findGateTransfer(id);
   const vehicleReg = (Array.isArray(vehicle) ? vehicle[0] : vehicle)?.trim() || transfer.vehicleReg;
+  const passToken = (Array.isArray(token) ? token[0] : token)?.trim() || '';
+  const sealNumber = (Array.isArray(seal) ? seal[0] : seal)?.trim() || transfer.sealNumber;
+  const queueState = useGateQueue();
 
   // Initial state matches the Figma design: vehicle pre-verified, driver & seal check pending.
   const [vehicleChecked, setVehicleChecked] = useState(true);
   const [driverSealChecked, setDriverSealChecked] = useState(false);
   const [checkError, setCheckError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -31,16 +46,65 @@ export default function EntryCheckScreen() {
     }
   };
 
-  const handleAdmit = () => {
+  const handleAdmit = async () => {
+    if (lock.current) return;
     if (!vehicleChecked || !driverSealChecked) {
       setCheckError('Confirm both arriving vehicle and driver & seal check before admitting.');
       return;
     }
     setCheckError(null);
-    router.replace({
-      pathname: '/receiving/piece-count',
-      params: { id: transfer.id },
-    });
+
+    if (!passToken) {
+      router.replace({
+        pathname: '/receiving/piece-count',
+        params: { id: transfer.id },
+      });
+      return;
+    }
+
+    lock.current = true;
+    setBusy(true);
+    const scanId = createScanId();
+    try {
+      await queueState.queue.enqueue({
+        id: scanId,
+        token: passToken,
+        vehicle: vehicleReg.toUpperCase(),
+        scannedAt: new Date().toISOString(),
+        mode: 'entry',
+        sealNumber,
+        sealIntact: driverSealChecked,
+        gate: transfer.entryGateName,
+        transferId: transfer.id,
+        kind: 'Entry',
+        quantity: `${transfer.pieces.toLocaleString('en-US')} pcs`,
+        status: 'pending',
+      });
+      await queueState.queue.retry();
+      const saved = queueState.queue.getSnapshot().scans.find((scan) => scan.id === scanId);
+      if (saved?.result) {
+        if (saved.result.outcome === 'admitted') {
+          router.replace({
+            pathname: '/receiving/piece-count',
+            params: { id: saved.result.transferId },
+          });
+        } else {
+          router.replace({
+            pathname: '/gate/pass-rejected',
+            params: { scanId },
+          });
+        }
+      } else {
+        router.replace('/gate/sync-queue');
+      }
+    } catch (error) {
+      setCheckError(
+        error instanceof Error ? error.message : 'The arrival scan could not be saved. Please try again.',
+      );
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   };
 
   return (
@@ -130,12 +194,12 @@ export default function EntryCheckScreen() {
               }}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: driverSealChecked }}
-              accessibilityLabel={`Confirm driver and seal check for ${transfer.driverName}, Seal #${transfer.sealNumber}`}
+              accessibilityLabel={`Confirm driver and seal check for ${transfer.driverName}, Seal #${sealNumber}`}
               style={({ pressed }) => [styles.checkCard, pressed && styles.pressed]}>
               <View style={styles.checkCardText}>
                 <FieldLabel>Driver &amp; seal check</FieldLabel>
                 <Text style={styles.driverValue}>
-                  {transfer.driverName} · Seal #{transfer.sealNumber}
+                  {transfer.driverName} · Seal #{sealNumber}
                 </Text>
               </View>
               <View style={[styles.checkbox, driverSealChecked && styles.checkboxChecked]}>
@@ -159,8 +223,9 @@ export default function EntryCheckScreen() {
           </View>
           <ActionButton
             variant="accent"
-            label="Admit vehicle · Receiving"
-            onPress={handleAdmit}
+            label={busy ? 'Admitting…' : 'Admit vehicle · Receiving'}
+            disabled={busy}
+            onPress={() => void handleAdmit()}
           />
         </View>
       </SafeAreaView>
