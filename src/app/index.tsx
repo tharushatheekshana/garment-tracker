@@ -107,7 +107,7 @@ export default function DispatchHomeScreen() {
         active="Home"
         onTabPress={(tab) => {
           if (tab === 'Shipments') router.push('/dispatch/my-dispatches');
-          if (tab === 'Alerts') router.push('/manager/alerts');
+          if (tab === 'Alerts') router.push('/alerts');
         }}
         onScanPress={() => router.push('/gate/scanner')}
       />

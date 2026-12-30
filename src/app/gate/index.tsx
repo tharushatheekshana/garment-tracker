@@ -95,7 +95,14 @@ export default function GateHomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-      <TabBar active="Home" onScanPress={() => router.push('/gate/scanner')} />
+      <TabBar
+        active="Home"
+        onTabPress={(tab) => {
+          if (tab === 'Shipments') router.push('/dispatch/my-dispatches');
+          if (tab === 'Alerts') router.push('/alerts');
+        }}
+        onScanPress={() => router.push('/gate/scanner')}
+      />
     </View>
   );
 }

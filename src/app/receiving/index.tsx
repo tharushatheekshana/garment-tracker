@@ -106,7 +106,14 @@ export default function ReceivingHomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-      <TabBar active="Home" onScanPress={handleScanArrival} />
+      <TabBar
+        active="Home"
+        onTabPress={(tab) => {
+          if (tab === 'Shipments') router.push('/dispatch/my-dispatches');
+          if (tab === 'Alerts') router.push('/alerts');
+        }}
+        onScanPress={handleScanArrival}
+      />
     </View>
   );
 }
