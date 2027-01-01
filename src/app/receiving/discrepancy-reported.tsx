@@ -26,6 +26,7 @@ export default function DiscrepancyReportedScreen() {
     caseId?: string;
     loggedAt?: string;
     remark?: string;
+    holdBay?: string;
   }>();
 
   const transfer = findReceivingTransfer(params.id, DEFAULT_RECEIVING_TRANSFER);
@@ -36,6 +37,7 @@ export default function DiscrepancyReportedScreen() {
   const caseId = firstParam(params.caseId)?.trim() || DISCREPANCY_REPORT_DEFAULTS.caseId;
   const loggedAt = firstParam(params.loggedAt)?.trim() || DISCREPANCY_REPORT_DEFAULTS.loggedAt;
   const remark = firstParam(params.remark)?.trim() || DISCREPANCY_REPORT_DEFAULTS.remark;
+  const holdBay = firstParam(params.holdBay)?.trim() || DISCREPANCY_REPORT_DEFAULTS.holdBay;
 
   const delta = countedPieces - transfer.declaredPieces;
   const statusLabel =
@@ -89,8 +91,8 @@ export default function DiscrepancyReportedScreen() {
 
           <View style={styles.holdNotice}>
             <Text style={styles.holdNoticeText}>
-              Hold consignment aside in {DISCREPANCY_REPORT_DEFAULTS.holdBay} until the Logistics
-              Manager completes investigation.
+              Hold consignment aside in {holdBay} until the Logistics Manager completes
+              investigation.
             </Text>
           </View>
         </ScrollView>

@@ -63,6 +63,7 @@ export default function RootLayout() {
               <Stack.Screen name="gate/index" options={TAB_SCREEN_OPTIONS} />
               <Stack.Screen name="gate/shipments" options={TAB_SCREEN_OPTIONS} />
               <Stack.Screen name="receiving/index" options={TAB_SCREEN_OPTIONS} />
+              <Stack.Screen name="receiving/incoming" options={TAB_SCREEN_OPTIONS} />
               <Stack.Screen name="receiving/shipments" options={TAB_SCREEN_OPTIONS} />
               <Stack.Screen name="manager/index" options={TAB_SCREEN_OPTIONS} />
               <Stack.Screen name="manager/shipments" options={TAB_SCREEN_OPTIONS} />

@@ -13,9 +13,11 @@ import {
   RECEIVING_STATS,
 } from '@/data/receiving-transfers';
 import { useGateQueue } from '@/hooks/use-gate-queue';
+import { useReceivingShipments } from '@/hooks/use-receiving-shipments';
 
 export default function ReceivingHomeScreen() {
   const queueState = useGateQueue();
+  const { data: liveReceiving } = useReceivingShipments();
   const isOffline = queueState.ready && !queueState.online;
   const waiting = queueState.scans.filter((scan) => scan.status === 'pending').length;
   const statusLabel = isOffline
@@ -26,6 +28,24 @@ export default function ReceivingHomeScreen() {
       ? `Syncing · ${waiting}`
       : 'Online';
   const statusTone = isOffline || waiting > 0 ? 'warning' : 'success';
+
+  const stats = liveReceiving
+    ? [
+        { id: 'expected', label: 'Expected', value: liveReceiving.summary.expected, danger: false },
+        { id: 'arrived', label: 'Arrived', value: liveReceiving.summary.arrived, danger: false },
+        { id: 'flagged', label: 'Flagged', value: liveReceiving.summary.flagged, danger: true },
+      ]
+    : RECEIVING_STATS;
+
+  const incomingRows = liveReceiving
+    ? liveReceiving.shipments.slice(0, 3).map((item) => ({
+        id: item.id,
+        subtitle: item.subtitle,
+        status: item.statusChipTone,
+        statusLabel: item.statusChipLabel,
+        statusDot: item.statusChipDot,
+      }))
+    : INCOMING_TRANSFERS;
 
   const handleScanArrival = () => {
     router.push({
@@ -91,11 +111,11 @@ export default function ReceivingHomeScreen() {
             </Pressable>
 
             <View style={styles.stats}>
-              {RECEIVING_STATS.map(({ id, label, value, danger }) => (
+              {stats.map(({ id, label, value, danger }) => (
                 <Pressable
                   key={id}
                   onPress={() =>
-                    router.replace(danger ? '/manager/alerts' : '/receiving/shipments')
+                    router.replace(danger ? '/manager/alerts' : '/receiving/incoming')
                   }
                   accessibilityRole="button"
                   accessibilityLabel={`${label}: ${value}`}
@@ -115,14 +135,14 @@ export default function ReceivingHomeScreen() {
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Incoming now</Text>
               <Pressable
-                onPress={() => router.replace('/receiving/shipments')}
+                onPress={() => router.replace('/receiving/incoming')}
                 accessibilityRole="link"
                 hitSlop={8}>
                 <Text style={styles.seeAll}>See all</Text>
               </Pressable>
             </View>
 
-            {INCOMING_TRANSFERS.map((transfer) => (
+            {incomingRows.map((transfer) => (
               <ShipmentRowCard
                 key={transfer.id}
                 id={transfer.id}

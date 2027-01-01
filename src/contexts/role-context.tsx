@@ -13,7 +13,13 @@ const ROLE_LABELS: Record<AppRole, string> = {
 function roleForHomePathname(pathname: string): AppRole | null {
   if (pathname === '/' || pathname === '/index') return 'dispatch';
   if (pathname === '/gate') return 'gate';
-  if (pathname === '/receiving' || pathname === '/receiving/shipments') return 'receiving';
+  if (
+    pathname === '/receiving' ||
+    pathname === '/receiving/incoming' ||
+    pathname === '/receiving/shipments'
+  ) {
+    return 'receiving';
+  }
   if (pathname === '/manager' || pathname === '/manager/shipments') return 'manager';
   return null;
 }
