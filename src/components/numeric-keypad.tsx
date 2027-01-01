@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 
 export type KeypadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'CLEAR' | 'BACKSPACE';
 
@@ -17,6 +18,9 @@ type NumericKeypadProps = {
 };
 
 export function NumericKeypad({ onKeyPress }: NumericKeypadProps) {
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.keypad}>
       {KEYPAD_ROWS.map((row, rowIndex) => (
@@ -37,6 +41,7 @@ export function NumericKeypad({ onKeyPress }: NumericKeypadProps) {
                   <Image
                     source={require('@/assets/images/gate/backspace.svg')}
                     style={styles.backspaceIcon}
+                    tintColor={isDark ? palette.textPrimary : undefined}
                   />
                 ) : (
                   <Text style={[styles.keyText, isClear && styles.keyClearText]}>{key}</Text>
@@ -50,12 +55,12 @@ export function NumericKeypad({ onKeyPress }: NumericKeypadProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   keypad: {
     gap: 8,
   },
   keypadRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
   },
   key: {
@@ -65,8 +70,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.6,
     borderColor: Palette.borderStrong,
     borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   keyPressed: {
     backgroundColor: Palette.status.neutral.bg,
@@ -75,7 +80,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.display,
     fontSize: 28,
     letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textPrimary,
   },
   keyClearText: {

@@ -7,7 +7,8 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { DEFAULT_GATE_TRANSFER } from '@/data/gate-transfers';
 import { useGateQueue } from '@/hooks/use-gate-queue';
 
@@ -15,6 +16,7 @@ type ScanMode = 'exit' | 'entry';
 
 export default function QrScannerScreen() {
   const { bottom } = useSafeAreaInsets();
+  const styles = useThemedStyles(createStyles);
   const { mode: initialMode, gate } = useLocalSearchParams<{ mode?: string; gate?: string }>();
   const [mode, setMode] = useState<ScanMode>(initialMode === 'entry' ? 'entry' : 'exit');
   const [torchOn, setTorchOn] = useState(false);
@@ -321,19 +323,19 @@ export default function QrScannerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgCamera,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
   },
   cameraScrim: {
     backgroundColor: 'rgba(13, 15, 18, 0.22)',
   },
   ambientGlow: {
-    position: 'absolute',
-    top: '38%',
-    left: '50%',
+    position: 'absolute' as const,
+    top: '38%' as const,
+    left: '50%' as const,
     width: 1,
     height: 1,
     borderRadius: 1,
@@ -343,9 +345,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 20,
     paddingVertical: 8,
   },
@@ -356,8 +358,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
     borderWidth: 1.6,
     borderColor: 'rgba(255, 255, 255, 0.30)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   iconButtonOnCamera: {
     backgroundColor: 'rgba(13, 15, 18, 0.56)',
@@ -374,13 +376,13 @@ const styles = StyleSheet.create({
     opacity: 0.78,
   },
   modeSwitch: {
-    alignSelf: 'center',
+    alignSelf: 'center' as const,
     width: 300,
     marginTop: 22,
     padding: 5,
     borderRadius: 14,
     backgroundColor: 'rgba(255, 255, 255, 0.10)',
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
   },
   modeSwitchOnCamera: {
     backgroundColor: 'rgba(13, 15, 18, 0.62)',
@@ -389,8 +391,8 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 52,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   modeTabActive: {
     backgroundColor: Palette.bgAccent,
@@ -402,33 +404,33 @@ const styles = StyleSheet.create({
     color: '#c9cdd3',
   },
   modeTextActive: {
-    color: Palette.textPrimary,
+    color: Palette.textOnAccent,
   },
   scannerSection: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     paddingHorizontal: 20,
     paddingBottom: 18,
   },
   viewfinder: {
     width: 270,
     height: 270,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   viewfinderPressed: {
     opacity: 0.92,
   },
   scanFrame: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: 0,
     left: 0,
     width: 270,
     height: 270,
   },
   laserLine: {
-    position: 'absolute',
+    position: 'absolute' as const,
     left: 14,
     top: 156.6,
     width: 242,
@@ -446,7 +448,7 @@ const styles = StyleSheet.create({
   cameraPermissionText: {
     fontFamily: FontFamily.bodySemiBold,
     fontSize: 14,
-    color: Palette.textPrimary,
+    color: Palette.textOnAccent,
   },
   feedbackPill: {
     marginTop: 16,
@@ -462,11 +464,11 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bodySemiBold,
     fontSize: 13,
     color: Palette.bgAccent,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   promptCard: {
     marginTop: 22,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 14,
@@ -478,26 +480,26 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 20,
     color: Palette.textOnInverse,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   promptSubtitle: {
     marginTop: 6,
     fontFamily: FontFamily.bodyRegular,
     fontSize: 15,
     color: '#d0d4da',
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   helperLinks: {
     marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
   },
   helperLink: {
     fontFamily: FontFamily.bodySemiBold,
     fontSize: 13,
     color: '#e5e7eb',
-    textDecorationLine: 'underline',
+    textDecorationLine: 'underline' as const,
   },
   helperDivider: {
     fontFamily: FontFamily.bodyRegular,
@@ -508,8 +510,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   bottomBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 14,
@@ -529,6 +531,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Palette.textOnInverse,
-    textDecorationLine: 'underline',
+    textDecorationLine: 'underline' as const,
   },
 });

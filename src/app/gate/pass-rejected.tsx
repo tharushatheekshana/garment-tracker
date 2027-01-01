@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { DetailCard, ResultHeading } from '@/components/gate/result';
-import { GateButton, GateScreen, gateStyles, Notice } from '@/components/gate/screen';
+import { GateButton, GateScreen, Notice, useGateStyles } from '@/components/gate/screen';
 import { StatusChip } from '@/components/status-chip';
 import { useGateResult } from '@/hooks/use-gate-result';
 import { gateApi } from '@/services/gate-api';
@@ -12,6 +12,7 @@ import { gateTime } from '@/utils/gate-format';
 
 export default function PassRejectedScreen() {
   const { result, preview, error } = useGateResult('rejected');
+  const gateStyles = useGateStyles();
   const [phone, setPhone] = useState(process.env.EXPO_PUBLIC_GATE_SUPERVISOR_PHONE || null);
   const [callMessage, setCallMessage] = useState<string | null>(null);
   useEffect(() => {

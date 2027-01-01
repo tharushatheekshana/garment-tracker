@@ -6,7 +6,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -16,7 +15,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ActionButton } from '@/components/action-button';
 import { FieldLabel, SelectField, TextInputField } from '@/components/form-field';
 import { OptionPickerModal, type PickerOption } from '@/components/option-picker-modal';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'] as const;
 type GarmentSize = (typeof SIZES)[number];
@@ -47,6 +47,8 @@ type ActivePicker = 'destination' | 'colour' | 'driver' | null;
 
 export default function NewDispatchScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [destination, setDestination] = useState<PickerOption>(DESTINATION_OPTIONS[0]);
   const [styleNo, setStyleNo] = useState('ST-7781');
   const [colour, setColour] = useState(COLOUR_OPTIONS[0]);
@@ -123,7 +125,11 @@ export default function NewDispatchScreen() {
               accessibilityRole="button"
               accessibilityLabel="Go back"
               style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-              <Image source={require('@/assets/images/dispatch/back.svg')} style={styles.backIcon} />
+              <Image
+                source={require('@/assets/images/dispatch/back.svg')}
+                style={styles.backIcon}
+                tintColor={isDark ? palette.textPrimary : undefined}
+              />
             </Pressable>
             <View style={styles.headerText}>
               <Text style={styles.heading} numberOfLines={1}>
@@ -201,6 +207,8 @@ export default function NewDispatchScreen() {
                         keyboardType="number-pad"
                         selectTextOnFocus
                         maxLength={5}
+                        placeholderTextColor={palette.textMuted}
+                        selectionColor={palette.textPrimary}
                         accessibilityLabel={`Size ${size} pieces`}
                         style={[styles.sizeValue, Platform.OS === 'web' && styles.webInput]}
                       />
@@ -245,6 +253,7 @@ export default function NewDispatchScreen() {
                 <Image
                   source={require('@/assets/images/dispatch/person.svg')}
                   style={styles.driverIcon}
+                  tintColor={isDark ? palette.textMuted : undefined}
                 />
               }
             />
@@ -291,14 +300,14 @@ export default function NewDispatchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -311,8 +320,8 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.6,
     borderColor: Palette.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   backIcon: {
     width: 22,
@@ -337,7 +346,7 @@ const styles = StyleSheet.create({
     color: Palette.textMuted,
   },
   progressBar: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 6,
     paddingHorizontal: 20,
     height: 6,
@@ -348,7 +357,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   progressActive: {
-    backgroundColor: Palette.bgInverse,
+    backgroundColor: Palette.bgPrimaryButton,
   },
   progressInactive: {
     backgroundColor: Palette.borderDefault,
@@ -363,7 +372,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   styleColourRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 10,
   },
   styleCol: {
@@ -375,8 +384,8 @@ const styles = StyleSheet.create({
   swatchSlot: {
     width: 20,
     height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   swatch: {
     width: 18,
@@ -387,7 +396,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sizeGrid: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 6,
   },
   sizeCard: {
@@ -399,8 +408,8 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSurface,
     borderWidth: 0.8,
     borderColor: Palette.borderDefault,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   sizeCardActive: {
     borderWidth: 1.6,
@@ -410,16 +419,16 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   sizeValue: {
-    width: '100%',
+    width: '100%' as const,
     fontFamily: FontFamily.display,
     fontSize: 20,
     color: Palette.textPrimary,
-    textAlign: 'center',
+    textAlign: 'center' as const,
     paddingVertical: 0,
     paddingHorizontal: 0,
   },
@@ -430,25 +439,25 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgInverse,
     borderRadius: 14,
     padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   totalLabel: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textOnInverseMuted,
   },
   totalValue: {
     fontFamily: FontFamily.display,
     fontSize: 38,
-    lineHeight: 38,
+    lineHeight: 44,
     color: Palette.textAccent,
   },
   equalRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 10,
   },
   halfCol: {

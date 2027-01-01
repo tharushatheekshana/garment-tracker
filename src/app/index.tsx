@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { DISPATCH_TRANSFERS } from '@/data/dispatch-transfers';
 
 // shortcut: static sample data from the Figma mock; replace with the dispatch API.
@@ -18,6 +19,7 @@ const STATS = [
 const TODAY_DISPATCHES = DISPATCH_TRANSFERS.slice(0, 3);
 
 export default function DispatchHomeScreen() {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.page}>
       <SafeAreaView edges={['top']} style={styles.page}>
@@ -109,16 +111,16 @@ export default function DispatchHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: { flex: 1, backgroundColor: Palette.bgPage },
-  content: { gap: 14, paddingTop: 6, paddingBottom: 24 },
-  greeting: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20 },
+  content: { gap: 14, paddingTop: 6, paddingBottom: 36 },
+  greeting: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 20 },
   greetingText: { flex: 1, gap: 2 },
   label: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   heading: { fontFamily: FontFamily.display, fontSize: 24, letterSpacing: 0.3, color: Palette.textPrimary },
@@ -127,15 +129,15 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   avatarText: { fontFamily: FontFamily.body, fontSize: 14, color: Palette.textAccent },
-  chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
+  chips: { flexDirection: 'row' as const, gap: 8, paddingHorizontal: 20 },
   body: { gap: 14, paddingHorizontal: 20 },
   cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 16,
     padding: 20,
     backgroundColor: Palette.bgAccent,
@@ -148,14 +150,14 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 16,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   ctaIcon: { width: 34, height: 34 },
   ctaText: { flex: 1 },
-  ctaTitle: { fontFamily: FontFamily.display, fontSize: 28, lineHeight: 28, color: Palette.textPrimary },
+  ctaTitle: { fontFamily: FontFamily.display, fontSize: 28, lineHeight: 32, color: Palette.textOnAccent },
   ctaSubtitle: { fontFamily: FontFamily.bodySemiBold, fontSize: 16, paddingTop: 4, color: Palette.textOnAccentMuted },
-  stats: { flexDirection: 'row', gap: 10 },
+  stats: { flexDirection: 'row' as const, gap: 10 },
   stat: {
     flex: 1,
     gap: 2,
@@ -169,13 +171,13 @@ const styles = StyleSheet.create({
   statDanger: { backgroundColor: Palette.status.danger.bg, borderColor: Palette.status.danger.fg },
   dangerText: { color: Palette.status.danger.fg },
   statValue: { fontFamily: FontFamily.display, fontSize: 28, letterSpacing: 0.3, color: Palette.textPrimary },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
   sectionTitle: {
     fontFamily: FontFamily.display,
     fontSize: 19,
     letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textPrimary,
   },
-  seeAll: { fontFamily: FontFamily.body, fontSize: 13, textDecorationLine: 'underline', color: Palette.textPrimary },
+  seeAll: { fontFamily: FontFamily.body, fontSize: 13, textDecorationLine: 'underline' as const, color: Palette.textPrimary },
 });

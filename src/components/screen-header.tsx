@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 
 type ScreenHeaderProps = {
   title: string;
@@ -18,6 +19,9 @@ export function ScreenHeader({
   subtitleMono = false,
   onBack,
 }: ScreenHeaderProps) {
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.header}>
       <Pressable
@@ -25,7 +29,11 @@ export function ScreenHeader({
         accessibilityRole="button"
         accessibilityLabel="Go back"
         style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-        <Image source={require('@/assets/images/dispatch/back.svg')} style={styles.backIcon} />
+        <Image
+          source={require('@/assets/images/dispatch/back.svg')}
+          style={styles.backIcon}
+          tintColor={isDark ? palette.textPrimary : undefined}
+        />
       </Pressable>
       <View style={styles.headerText}>
         <Text style={styles.heading} numberOfLines={1}>
@@ -45,10 +53,10 @@ export function ScreenHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -61,8 +69,8 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.6,
     borderColor: Palette.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   backIcon: {
     width: 22,

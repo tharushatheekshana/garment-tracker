@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import { router, useGlobalSearchParams, usePathname } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
 import { type AppRole, useRole } from '@/contexts/role-context';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { RECEIVING_OFFICER } from '@/data/receiving-transfers';
 
 export type TabName = 'Home' | 'Shipments' | 'Alerts' | 'Profile';
@@ -88,6 +89,9 @@ export function TabBar({
   onTabPress?: (tab: TabName) => void;
 }) {
   const { bottom } = useSafeAreaInsets();
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   const entries: readonly (TabItem | null)[] =
     role === 'manager'
       ? BASE_TABS
@@ -133,7 +137,13 @@ export function TabBar({
               aria-selected={isSelected}
               accessibilityState={{ selected: isSelected }}>
               {isSelected && <View style={styles.indicator} />}
-              <Image source={iconSource} style={styles.icon} />
+              <Image
+                source={iconSource}
+                style={styles.icon}
+                tintColor={
+                  isDark ? (isSelected ? palette.textPrimary : palette.textMuted) : undefined
+                }
+              />
               <Text style={[styles.label, isSelected && styles.labelActive]}>{tab.label}</Text>
             </Pressable>
           );
@@ -209,19 +219,19 @@ export function PersistentTabBar() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette, isDark: boolean) => ({
   barWrap: {
-    width: '100%',
+    width: '100%' as const,
     backgroundColor: Palette.bgSurface,
     zIndex: 10,
   },
   barWrapPreview: {
     backgroundColor: Palette.bgPage,
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   bar: {
-    width: '100%',
-    flexDirection: 'row',
+    width: '100%' as const,
+    flexDirection: 'row' as const,
     backgroundColor: Palette.bgSurface,
     borderTopWidth: 0.8,
     borderTopColor: Palette.borderDefault,
@@ -231,10 +241,16 @@ const styles = StyleSheet.create({
   barPreview: {
     maxWidth: 600,
   },
-  item: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  item: {
+    flex: 1,
+    height: 54,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 3,
+  },
   itemPressed: { opacity: 0.72 },
   indicator: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: -8,
     width: 36,
     height: 4,
@@ -246,28 +262,28 @@ const styles = StyleSheet.create({
   label: { fontFamily: FontFamily.body, fontSize: 12, color: Palette.textMuted },
   labelActive: { color: Palette.textPrimary },
   scan: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: -22,
     width: 64,
     height: 64,
     borderRadius: 20,
     borderWidth: 2.4,
-    borderColor: Palette.borderStrong,
+    borderColor: isDark ? Palette.bgPage : Palette.borderStrong,
     backgroundColor: Palette.bgAccent,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   scanPressed: { opacity: 0.88 },
   scanIcon: { width: 30, height: 30 },
   homeIndicator: {
-    position: 'absolute',
+    position: 'absolute' as const,
     width: 134,
     height: 5,
     borderRadius: 3,
     bottom: 8,
-    alignSelf: 'center',
-    left: '50%',
+    alignSelf: 'center' as const,
+    left: '50%' as const,
     marginLeft: -67,
-    backgroundColor: Palette.bgInverse,
+    backgroundColor: Palette.textPrimary,
   },
 });

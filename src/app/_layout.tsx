@@ -2,61 +2,52 @@ import { Barlow_400Regular, Barlow_600SemiBold, Barlow_700Bold } from '@expo-goo
 import { BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
 import { JetBrainsMono_400Regular, JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono';
 import { useFonts } from 'expo-font';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { PersistentTabBar } from '@/components/tab-bar';
-import { Palette } from '@/constants/theme';
 import { RoleProvider } from '@/contexts/role-context';
+import { AppThemeProvider, useTheme } from '@/contexts/theme-context';
 
 SplashScreen.preventAutoHideAsync();
-
-const NAV_THEME = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    background: Palette.bgPage,
-  },
-};
 
 const TAB_SCREEN_OPTIONS = {
   animation: 'fade' as const,
   animationDuration: 150,
 };
 
-export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    Barlow_400Regular,
-    Barlow_600SemiBold,
-    Barlow_700Bold,
-    BarlowCondensed_800ExtraBold,
-    JetBrainsMono_400Regular,
-    JetBrainsMono_700Bold,
-  });
+function RootNavigator() {
+  const { isDark, palette, statusBarStyle } = useTheme();
 
-  useEffect(() => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      document.documentElement.dataset.hydrated = 'true';
-    }
-  }, []);
-
-  // Splash stays up on native until fonts finish loading; keep SSR tree hydrated on web.
-  if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
+  const navTheme = useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        background: palette.bgPage,
+        card: palette.bgSurface,
+        text: palette.textPrimary,
+        border: palette.borderDefault,
+        primary: palette.bgAccent,
+      },
+    };
+  }, [isDark, palette]);
 
   return (
-    <ThemeProvider value={NAV_THEME}>
+    <ThemeProvider value={navTheme}>
       <RoleProvider>
-        <StatusBar style="dark" />
-        <View style={styles.root}>
+        <StatusBar style={statusBarStyle} />
+        <View style={[styles.root, { backgroundColor: palette.bgPage }]}>
           <View style={styles.stackWrap}>
             <Stack
               screenOptions={{
                 headerShown: false,
-                contentStyle: { backgroundColor: Palette.bgPage },
+                contentStyle: { backgroundColor: palette.bgPage },
               }}>
               <Stack.Screen name="index" options={TAB_SCREEN_OPTIONS} />
               <Stack.Screen name="dispatch/my-dispatches" options={TAB_SCREEN_OPTIONS} />
@@ -80,10 +71,35 @@ export default function RootLayout() {
   );
 }
 
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Barlow_400Regular,
+    Barlow_600SemiBold,
+    Barlow_700Bold,
+    BarlowCondensed_800ExtraBold,
+    JetBrainsMono_400Regular,
+    JetBrainsMono_700Bold,
+  });
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.dataset.hydrated = 'true';
+    }
+  }, []);
+
+  // Splash stays up on native until fonts finish loading; keep SSR tree hydrated on web.
+  if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
+
+  return (
+    <AppThemeProvider>
+      <RootNavigator />
+    </AppThemeProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Palette.bgPage,
   },
   stackWrap: {
     flex: 1,

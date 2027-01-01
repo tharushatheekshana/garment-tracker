@@ -6,7 +6,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
@@ -15,32 +14,35 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ActionButton } from '@/components/action-button';
 import { TextInputField } from '@/components/form-field';
 import { ScreenHeader } from '@/components/screen-header';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { evaluatePasswordStrength, type PasswordStrengthLevel } from '@/data/account';
 import { ApiClientError, authApi, loadAuthToken } from '@/services/api-client';
 
 const STRENGTH_BAR_INDICES = [0, 1, 2, 3] as const;
 
-function getStrengthColor(level: PasswordStrengthLevel): string {
+function getStrengthColor(level: PasswordStrengthLevel, palette: AppPalette): string {
   switch (level) {
     case 'weak':
-      return Palette.status.danger.fg;
+      return palette.status.danger.fg;
     case 'fair':
-      return Palette.status.warning.fg;
+      return palette.status.warning.fg;
     case 'strong':
     case 'very-strong':
-      return Palette.status.success.fg;
+      return palette.status.success.fg;
     default:
-      return Palette.textMuted;
+      return palette.textMuted;
   }
 }
 
 export default function ResetPasswordScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { palette, statusBarStyle } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
-  const [currentPassword, setCurrentPassword] = useState('TRD#pass26');
-  const [newPassword, setNewPassword] = useState('GatePass#2026');
-  const [confirmPassword, setConfirmPassword] = useState('GatePass#2026');
+  const [currentPassword, setCurrentPassword] = useState(__DEV__ ? 'TRD#pass26' : '');
+  const [newPassword, setNewPassword] = useState(__DEV__ ? 'GatePass#2026' : '');
+  const [confirmPassword, setConfirmPassword] = useState(__DEV__ ? 'GatePass#2026' : '');
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -49,7 +51,7 @@ export default function ResetPasswordScreen() {
   );
 
   const strength = evaluatePasswordStrength(newPassword);
-  const strengthColor = getStrengthColor(strength.level);
+  const strengthColor = getStrengthColor(strength.level, palette);
   const hasConfirmValue = confirmPassword.length > 0;
   const passwordsMatch = hasConfirmValue && confirmPassword === newPassword;
 
@@ -118,7 +120,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={statusBarStyle} />
       <SafeAreaView edges={['top']} style={styles.page}>
         <KeyboardAvoidingView
           style={styles.page}
@@ -207,7 +209,7 @@ export default function ResetPasswordScreen() {
                       styles.strengthBar,
                       {
                         backgroundColor:
-                          index < strength.bars ? strengthColor : Palette.bgSubtle,
+                          index < strength.bars ? strengthColor : palette.bgSubtle,
                       },
                     ]}
                   />
@@ -286,7 +288,7 @@ export default function ResetPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -325,8 +327,8 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   strengthRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 6,
   },
   strengthBar: {
@@ -375,6 +377,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 16,
     color: Palette.textMuted,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
 });

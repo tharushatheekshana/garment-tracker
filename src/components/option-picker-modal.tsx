@@ -1,6 +1,7 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 
 export type PickerOption = {
   id: string;
@@ -25,13 +26,19 @@ export function OptionPickerModal({
   onSelect,
   onClose,
 }: OptionPickerModalProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <View style={styles.header}>
             <Text style={styles.title}>{title}</Text>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close picker">
+            <Pressable
+              onPress={onClose}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Close picker">
               <Text style={styles.closeText}>Close</Text>
             </Pressable>
           </View>
@@ -71,11 +78,11 @@ export function OptionPickerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   backdrop: {
     flex: 1,
     backgroundColor: Palette.backdrop,
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-end' as const,
     padding: 16,
   },
   sheet: {
@@ -84,25 +91,25 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Palette.borderStrong,
     padding: 18,
-    maxHeight: '70%',
+    maxHeight: '70%' as const,
     gap: 12,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   title: {
     fontFamily: FontFamily.display,
     fontSize: 22,
     letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textPrimary,
   },
   closeText: {
     fontFamily: FontFamily.body,
     fontSize: 13,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     letterSpacing: 0.6,
     color: Palette.textMuted,
   },
@@ -117,8 +124,8 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.5,
     borderColor: Palette.borderDefault,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
   },
   optionSelected: {
@@ -131,8 +138,8 @@ const styles = StyleSheet.create({
   swatchSlot: {
     width: 20,
     height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   swatch: {
     width: 18,

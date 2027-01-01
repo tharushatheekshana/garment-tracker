@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { DetailCard, ResultHeading } from '@/components/gate/result';
-import { GateButton, GateHeader, GateScreen, gateStyles, Notice } from '@/components/gate/screen';
+import { GateButton, GateHeader, GateScreen, Notice, useGateStyles } from '@/components/gate/screen';
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { useGateQueue } from '@/hooks/use-gate-queue';
 import { gateTime } from '@/utils/gate-format';
 
@@ -19,6 +20,8 @@ export default function SyncQueueRoute() {
 
 function SyncQueueScreen({ preview }: { preview?: 'offline' | 'synced' }) {
   const state = useGateQueue(preview);
+  const styles = useThemedStyles(createStyles);
+  const gateStyles = useGateStyles();
   const pending = state.scans.filter((scan) => scan.status === 'pending');
   const rejected = state.scans.filter((scan) => scan.result?.outcome === 'rejected');
   const allSynced = state.ready && state.online && pending.length === 0;
@@ -160,12 +163,12 @@ function SyncQueueScreen({ preview }: { preview?: 'offline' | 'synced' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette, isDark: boolean) => ({
   offlineBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
-    backgroundColor: Palette.status.warning.fg,
+    backgroundColor: isDark ? '#b45309' : Palette.status.warning.fg,
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
@@ -179,8 +182,8 @@ const styles = StyleSheet.create({
   queueHeader: { paddingTop: 6 },
   waitingPanel: {
     padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 16,
     borderRadius: 14,
     backgroundColor: Palette.bgInverse,
@@ -188,7 +191,7 @@ const styles = StyleSheet.create({
   waitingCount: {
     fontFamily: FontFamily.display,
     fontSize: 56,
-    lineHeight: 56,
+    lineHeight: 62,
     color: Palette.textAccent,
   },
   waitingCopy: { flex: 1 },
@@ -205,5 +208,5 @@ const styles = StyleSheet.create({
     color: Palette.textInverseMuted,
   },
   rows: { gap: 10, paddingTop: 4 },
-  muted: { opacity: 0.6 },
+  muted: { opacity: 0.86 },
 });

@@ -2,12 +2,13 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { FieldLabel, TextInputField } from '@/components/form-field';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import {
   DEFAULT_RECEIVING_TRANSFER,
   DISCREPANCY_REPORT_DEFAULTS,
@@ -30,6 +31,8 @@ function formatLoggedAtStamp(date: Date): string {
 
 export default function DiscrepancyFlaggedScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id, counted, time } = useLocalSearchParams<{
     id?: string;
     counted?: string;
@@ -81,16 +84,19 @@ export default function DiscrepancyFlaggedScreen() {
           pathname: '/receiving/discrepancy-reported',
           params: {
             id: response.shipment.id,
+            declared: String(response.shipment.declaredPieces),
             counted: String(response.discrepancy.receivedPieces),
             caseId: response.discrepancy.id,
             loggedAt: response.discrepancy.loggedAtStamp,
             holdBay: response.holdBay,
+            origin: response.shipment.originBranchName,
+            vehicle: response.shipment.vehiclePlate,
             ...(response.discrepancy.remark ? { remark: response.discrepancy.remark } : {}),
           },
         });
         return;
       } catch (error) {
-        if (error instanceof ApiClientError && !error.isNetworkError && error.status !== 401) {
+        if (error instanceof ApiClientError && !error.isNetworkError) {
           setSubmitError(error.message);
           return;
         }
@@ -103,6 +109,7 @@ export default function DiscrepancyFlaggedScreen() {
       pathname: '/receiving/discrepancy-reported',
       params: {
         id: transferId,
+        declared: String(declaredPieces),
         counted: String(receivedPieces),
         caseId: DISCREPANCY_REPORT_DEFAULTS.caseId,
         loggedAt: formatLoggedAtStamp(new Date()),
@@ -124,7 +131,7 @@ export default function DiscrepancyFlaggedScreen() {
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <SafeAreaView edges={['top']} style={styles.page}>
         <KeyboardAvoidingView
           style={styles.page}
@@ -171,23 +178,49 @@ export default function DiscrepancyFlaggedScreen() {
             <View style={styles.section}>
               <FieldLabel>Chain of custody</FieldLabel>
               <View style={styles.custodyCard}>
-                <CustodyStep
-                  dotColor={Palette.bgInverse}
-                  title={`Dispatched · ${declaredPieces.toLocaleString('en-US')} pcs`}
-                  subtitle={`${transfer.custody.dispatchedBy} · ${transfer.custody.dispatchedPlantShort} · ${transfer.custody.dispatchedTime}`}
-                />
-                <CustodyStep
-                  dotColor={Palette.status.info.fg}
-                  title={`Gate exit · ${vehicleReg}`}
-                  subtitle={`${transfer.custody.gateOfficer} · ${transfer.custody.gateName} · ${transfer.custody.gateExitTime}`}
-                />
-                <CustodyStep
-                  dotColor={Palette.status.danger.fg}
-                  title={`Received · ${receivedPieces.toLocaleString('en-US')} pcs`}
-                  subtitle={`${transfer.custody.receiverName} · ${transfer.custody.receivedPlantShort} · ${receivedTime}`}
-                  danger
-                  last
-                />
+                {liveShipment && liveShipment.custody.length > 0 ? (
+                  liveShipment.custody.map((step, index) => {
+                    const isLast = index === liveShipment.custody.length - 1;
+                    const dotColor =
+                      step.tone === 'danger'
+                        ? palette.status.danger.fg
+                        : step.tone === 'info'
+                          ? palette.status.info.fg
+                          : step.tone === 'success'
+                            ? palette.status.success.fg
+                            : palette.textPrimary;
+                    return (
+                      <CustodyStep
+                        key={`${step.eventType}-${index}`}
+                        dotColor={dotColor}
+                        title={step.title}
+                        subtitle={step.subtitle}
+                        danger={step.tone === 'danger'}
+                        last={isLast}
+                      />
+                    );
+                  })
+                ) : (
+                  <>
+                    <CustodyStep
+                      dotColor={palette.textPrimary}
+                      title={`Dispatched · ${declaredPieces.toLocaleString('en-US')} pcs`}
+                      subtitle={`${transfer.custody.dispatchedBy} · ${transfer.custody.dispatchedPlantShort} · ${transfer.custody.dispatchedTime}`}
+                    />
+                    <CustodyStep
+                      dotColor={palette.status.info.fg}
+                      title={`Gate exit · ${vehicleReg}`}
+                      subtitle={`${transfer.custody.gateOfficer} · ${transfer.custody.gateName} · ${transfer.custody.gateExitTime}`}
+                    />
+                    <CustodyStep
+                      dotColor={palette.status.danger.fg}
+                      title={`Received · ${receivedPieces.toLocaleString('en-US')} pcs`}
+                      subtitle={`${transfer.custody.receiverName} · ${transfer.custody.receivedPlantShort} · ${receivedTime}`}
+                      danger
+                      last
+                    />
+                  </>
+                )}
               </View>
             </View>
 
@@ -200,7 +233,7 @@ export default function DiscrepancyFlaggedScreen() {
                   setSubmitError(null);
                 }}
                 placeholder="e.g. 1 bundle missing, seal intact"
-                placeholderTextColor={Palette.textSubtle}
+                placeholderTextColor={palette.textMuted}
                 inputBoxStyle={styles.remarkInputBox}
               />
             </View>
@@ -210,6 +243,7 @@ export default function DiscrepancyFlaggedScreen() {
                 <Image
                   source={require('@/assets/images/receiving/alert-bubble.svg')}
                   style={styles.noticeIcon}
+                  tintColor={isDark ? palette.status.warning.fg : undefined}
                 />
                 <Text style={styles.noticeText}>
                   Logistics manager &amp; merchandiser will be notified
@@ -249,6 +283,7 @@ function CustodyStep({
   danger?: boolean;
   last?: boolean;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.stepRow}>
       <View style={styles.stepRail}>
@@ -267,7 +302,7 @@ function CustodyStep({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -279,23 +314,23 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   banner: {
-    backgroundColor: Palette.status.danger.fg,
+    backgroundColor: Palette.bgDangerSolid,
     paddingTop: 20,
     paddingBottom: 26,
     paddingHorizontal: 20,
   },
   bannerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
   },
   bannerIconBox: {
     width: 52,
     height: 52,
     borderRadius: 14,
-    backgroundColor: Palette.bgSurface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: '#ffffff',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   bannerIcon: {
     width: 30,
@@ -307,19 +342,18 @@ const styles = StyleSheet.create({
   bannerTitle: {
     fontFamily: FontFamily.display,
     fontSize: 30,
-    lineHeight: 30,
-    color: Palette.textOnInverse,
+    lineHeight: 34,
+    color: Palette.textOnDanger,
   },
   bannerTransferId: {
     marginTop: 2,
     fontFamily: FontFamily.monoRegular,
     fontSize: 16,
-    color: Palette.textOnInverse,
-    opacity: 0.9,
+    color: Palette.textOnDanger,
   },
   metricsRow: {
     marginTop: 20,
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
   },
   metricTranslucent: {
@@ -327,27 +361,27 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.dangerOverlay,
     borderRadius: 12,
     paddingVertical: 10,
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   metricHighlight: {
     flex: 1,
     backgroundColor: Palette.bgSurface,
     borderRadius: 12,
     paddingVertical: 10,
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   metricLabelLight: {
     fontFamily: FontFamily.body,
     fontSize: 11,
     letterSpacing: 0.8,
-    color: Palette.textOnInverse,
-    opacity: 0.85,
+    color: Palette.textOnDanger,
+    opacity: 0.92,
   },
   metricValueLight: {
     fontFamily: FontFamily.display,
     fontSize: 32,
-    lineHeight: 32,
-    color: Palette.textOnInverse,
+    lineHeight: 36,
+    color: Palette.textOnDanger,
   },
   metricLabelDanger: {
     fontFamily: FontFamily.body,
@@ -358,7 +392,7 @@ const styles = StyleSheet.create({
   metricValueDanger: {
     fontFamily: FontFamily.display,
     fontSize: 32,
-    lineHeight: 32,
+    lineHeight: 36,
     color: Palette.status.danger.fg,
   },
   section: {
@@ -375,12 +409,12 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   stepRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: 'row' as const,
+    alignItems: 'flex-start' as const,
     gap: 12,
   },
   stepRail: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   stepDot: {
     width: 14,
@@ -421,8 +455,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   noticeBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     backgroundColor: Palette.status.warning.bg,
     borderRadius: 12,
@@ -443,7 +477,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 13,
     color: Palette.status.danger.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   footer: {
     paddingTop: 12,

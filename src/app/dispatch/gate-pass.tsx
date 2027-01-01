@@ -1,15 +1,17 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
 
 export default function MasterQrGatePassScreen() {
   const { bottom } = useSafeAreaInsets();
+  const styles = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{
     id?: string;
     destination?: string;
@@ -66,11 +68,13 @@ export default function MasterQrGatePassScreen() {
             </View>
 
             <View style={styles.qrBlock}>
-              <Image
-                source={require('@/assets/images/dispatch/qr-sample.svg')}
-                style={styles.qrImage}
-                contentFit="contain"
-              />
+              <View style={styles.qrBacking}>
+                <Image
+                  source={require('@/assets/images/dispatch/qr-sample.svg')}
+                  style={styles.qrImage}
+                  contentFit="contain"
+                />
+              </View>
               <Text style={styles.passId}>{base.id}</Text>
               <View style={styles.signedRow}>
                 <View style={styles.signedDot} />
@@ -130,6 +134,7 @@ function MetaCell({
   value: string;
   mono?: boolean;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.metaCell}>
       <Text style={styles.metaLabel}>{label}</Text>
@@ -140,14 +145,14 @@ function MetaCell({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -160,8 +165,8 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.6,
     borderColor: Palette.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   closeGlyph: {
     fontFamily: FontFamily.body,
@@ -198,12 +203,12 @@ const styles = StyleSheet.create({
     borderWidth: 1.8,
     borderColor: Palette.borderStrong,
     borderRadius: 18,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
   },
   passBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     backgroundColor: Palette.bgInverse,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -215,11 +220,16 @@ const styles = StyleSheet.create({
     color: Palette.textOnInverse,
   },
   qrBlock: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingTop: 20,
     paddingBottom: 16,
     paddingHorizontal: 16,
     gap: 8,
+  },
+  qrBacking: {
+    backgroundColor: '#ffffff',
+    padding: 10,
+    borderRadius: 12,
   },
   qrImage: {
     width: 176,
@@ -231,8 +241,8 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   signedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 6,
   },
   signedDot: {
@@ -256,7 +266,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   metaRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 14,
   },
   metaCell: {
@@ -267,7 +277,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 11,
     letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   metaValue: {

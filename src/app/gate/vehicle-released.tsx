@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { DetailCard, ResultHeading } from '@/components/gate/result';
-import { GateButton, GateScreen, gateStyles, Notice } from '@/components/gate/screen';
+import { GateButton, GateScreen, Notice, useGateStyles } from '@/components/gate/screen';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { findGateTransfer } from '@/data/gate-transfers';
 import { useGateResult } from '@/hooks/use-gate-result';
 import { departureLabel } from '@/utils/gate-format';
@@ -29,6 +30,7 @@ export default function VehicleReleasedScreen() {
 
 function ScanResultVehicleReleased() {
   const { result, preview, error } = useGateResult('released');
+  const gateStyles = useGateStyles();
   const shipment = result?.shipment;
 
   return (
@@ -80,6 +82,7 @@ function ScanResultVehicleReleased() {
 
 function TransferVehicleReleased({ id, departed }: { id?: string; departed?: string }) {
   const { bottom } = useSafeAreaInsets();
+  const styles = useThemedStyles(createStyles);
   const transfer = findGateTransfer(id);
   const departedValue = (Array.isArray(departed) ? departed[0] : departed) || transfer.departedDefault;
 
@@ -157,6 +160,7 @@ function DetailRow({
   mono?: boolean;
   last?: boolean;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.detailRow, !last && styles.detailRowBorder]}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -167,7 +171,7 @@ function DetailRow({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -181,7 +185,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   result: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingTop: 28,
     paddingBottom: 8,
     gap: 10,
@@ -189,9 +193,9 @@ const styles = StyleSheet.create({
   badgeSlot: {
     width: 104,
     height: 104,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'visible',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    overflow: 'visible' as const,
   },
   badgeImage: {
     width: 124,
@@ -202,13 +206,13 @@ const styles = StyleSheet.create({
     fontSize: 28,
     letterSpacing: 0.3,
     color: Palette.status.success.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   subtitle: {
     fontFamily: FontFamily.bodyRegular,
     fontSize: 14,
     color: Palette.textSecondary,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   detailsCard: {
     backgroundColor: Palette.bgSurface,
@@ -220,9 +224,9 @@ const styles = StyleSheet.create({
   },
   detailRow: {
     height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
   },
   detailRowBorder: {

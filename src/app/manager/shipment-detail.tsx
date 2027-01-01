@@ -1,17 +1,20 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { findManagedShipment } from '@/data/manager-data';
 
 export default function ShipmentDetailScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const shipment = findManagedShipment(id);
   const [callModalVisible, setCallModalVisible] = useState(false);
@@ -38,7 +41,7 @@ export default function ShipmentDetailScreen() {
   };
 
   const progressColor =
-    shipment.status === 'warning' ? Palette.status.warning.fg : Palette.status.info.fg;
+    shipment.status === 'warning' ? palette.status.warning.fg : palette.status.info.fg;
 
   return (
     <View style={styles.page}>
@@ -76,21 +79,22 @@ export default function ShipmentDetailScreen() {
           </View>
 
           <View style={styles.timelineCard}>
-            {shipment.timeline.map((step) => {
+            {shipment.timeline.map((step, index) => {
               const isPending = step.state === 'pending-end';
-              const railSource =
-                step.state === 'info'
-                  ? require('@/assets/images/manager/rail-info.svg')
-                  : isPending
-                    ? require('@/assets/images/manager/rail-pending-end.svg')
-                    : require('@/assets/images/manager/rail-done.svg');
+              const isLast = index === shipment.timeline.length - 1;
+              const dotStyle = isPending
+                ? styles.timelineDotPending
+                : {
+                    backgroundColor:
+                      step.state === 'info' ? palette.status.info.fg : palette.textPrimary,
+                  };
 
               return (
                 <View key={step.title} style={styles.timelineRow}>
-                  <Image
-                    source={railSource}
-                    style={isPending ? styles.railEnd : styles.railLine}
-                  />
+                  <View style={styles.timelineRail}>
+                    <View style={[styles.timelineDot, dotStyle]} />
+                    {!isLast && <View style={styles.timelineLine} />}
+                  </View>
                   <View style={styles.timelineText}>
                     <Text
                       style={[styles.timelineTitle, isPending && styles.timelineTitleMuted]}
@@ -122,6 +126,7 @@ export default function ShipmentDetailScreen() {
               <Image
                 source={require('@/assets/images/manager/person-button.svg')}
                 style={styles.callIcon}
+                tintColor={isDark ? palette.textPrimary : undefined}
               />
             }
             onPress={handleCallDriver}
@@ -163,6 +168,7 @@ function LoadRow({
   mono?: boolean;
   last?: boolean;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.loadRow, !last && styles.loadRowBorder]}>
       <Text style={styles.loadLabel}>{label}</Text>
@@ -173,7 +179,7 @@ function LoadRow({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -196,9 +202,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   routeTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
   routeTitle: {
@@ -211,16 +217,16 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     backgroundColor: Palette.bgSubtle,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
   },
   progressFill: {
     height: 6,
     borderRadius: 3,
   },
   timesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   leftTime: {
     fontFamily: FontFamily.bodyRegular,
@@ -240,17 +246,28 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   timelineRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: 'row' as const,
+    alignItems: 'flex-start' as const,
     gap: 12,
   },
-  railLine: {
-    width: 14,
-    height: 49,
+  timelineRail: {
+    alignItems: 'center' as const,
+    paddingTop: 3,
   },
-  railEnd: {
+  timelineDot: {
     width: 14,
-    height: 17,
+    height: 14,
+    borderRadius: 7,
+  },
+  timelineDotPending: {
+    backgroundColor: Palette.bgSurface,
+    borderWidth: 2,
+    borderColor: Palette.borderDefault,
+  },
+  timelineLine: {
+    width: 2,
+    height: 34,
+    backgroundColor: Palette.borderDefault,
   },
   timelineText: {
     flex: 1,
@@ -279,9 +296,9 @@ const styles = StyleSheet.create({
   },
   loadRow: {
     height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
   },
   loadRowBorder: {
@@ -312,7 +329,7 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: Palette.backdrop,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     padding: 20,
   },
   callCard: {
@@ -327,7 +344,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   callName: {

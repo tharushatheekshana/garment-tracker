@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OptionPickerModal, type PickerOption } from '@/components/option-picker-modal';
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import {
   BRANCH_FILTER_OPTIONS,
   MANAGER_SHIPMENT_STATS,
@@ -38,6 +39,8 @@ function matchesQuery(query: string, fields: readonly string[]): boolean {
 }
 
 export default function ManagerShipmentsScreen() {
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [filter, setFilter] = useState<ManagerShipmentFilter>('all');
   const [branch, setBranch] = useState<PickerOption>(BRANCH_FILTER_OPTIONS[0]);
   const [branchModalOpen, setBranchModalOpen] = useState(false);
@@ -109,6 +112,7 @@ export default function ManagerShipmentsScreen() {
             <Image
               source={require('@/assets/images/gate/search.svg')}
               style={styles.headerIcon}
+              tintColor={isDark ? palette.textPrimary : undefined}
             />
           </Pressable>
 
@@ -124,6 +128,7 @@ export default function ManagerShipmentsScreen() {
             <Image
               source={require('@/assets/images/manager/filter.svg')}
               style={styles.headerIcon}
+              tintColor={isDark && branch.id === 'all' ? palette.textPrimary : undefined}
             />
           </Pressable>
         </View>
@@ -136,7 +141,7 @@ export default function ManagerShipmentsScreen() {
               onChangeText={setQuery}
               accessibilityLabel="Search shipments by transfer ID, route, or vehicle"
               placeholder="Search transfer ID, route, or vehicle"
-              placeholderTextColor={Palette.textMuted}
+              placeholderTextColor={palette.textMuted}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
@@ -157,7 +162,7 @@ export default function ManagerShipmentsScreen() {
 
         <View style={styles.statsRow}>
           {MANAGER_SHIPMENT_STATS.map((stat) => {
-            const tone = Palette.status[stat.status];
+            const tone = palette.status[stat.status];
             return (
               <Pressable
                 key={stat.label}
@@ -288,14 +293,14 @@ export default function ManagerShipmentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -325,8 +330,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.6,
     borderColor: Palette.borderStrong,
     backgroundColor: Palette.bgSurface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   iconButtonActive: {
     backgroundColor: Palette.bgAccent,
@@ -336,8 +341,8 @@ const styles = StyleSheet.create({
     height: 20,
   },
   searchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingHorizontal: 20,
     paddingBottom: 12,
@@ -357,7 +362,7 @@ const styles = StyleSheet.create({
   },
   clearButton: {
     minHeight: 48,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     paddingHorizontal: 6,
   },
   clearText: {
@@ -366,13 +371,13 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   statsRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     paddingHorizontal: 20,
   },
   statCard: {
     flex: 1,
-    minHeight: 66,
+    minHeight: 70,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 14,
@@ -383,16 +388,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 14,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
   },
   statValue: {
     fontFamily: FontFamily.display,
     fontSize: 30,
-    lineHeight: 30,
+    lineHeight: 34,
   },
   filtersRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingTop: 12,
     paddingHorizontal: 20,
@@ -402,21 +407,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 999,
     backgroundColor: Palette.bgSubtle,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
   },
   filterPillActive: {
-    backgroundColor: Palette.bgInverse,
+    backgroundColor: Palette.bgPrimaryButton,
   },
   filterPillText: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textSecondary,
   },
   filterPillTextActive: {
-    color: Palette.textOnInverse,
+    color: Palette.textOnPrimaryButton,
   },
   scroll: {
     flex: 1,
@@ -439,9 +444,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   overdueTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
   overdueId: {
@@ -459,7 +464,7 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     backgroundColor: Palette.bgSubtle,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
   },
   progressFill: {
     height: 6,
@@ -467,9 +472,9 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.status.warning.fg,
   },
   overdueTimes: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
   overdueLeft: {
@@ -502,12 +507,12 @@ const styles = StyleSheet.create({
   },
   resetLinkWrap: {
     paddingTop: 4,
-    alignSelf: 'flex-start',
+    alignSelf: 'flex-start' as const,
   },
   resetLink: {
     fontFamily: FontFamily.body,
     fontSize: 13,
-    textDecorationLine: 'underline',
+    textDecorationLine: 'underline' as const,
     color: Palette.textPrimary,
   },
   pressed: {

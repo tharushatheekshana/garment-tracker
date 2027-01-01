@@ -2,14 +2,20 @@ import { useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { OptionPickerModal } from '@/components/option-picker-modal';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { FontFamily, type AppPalette } from '@/constants/theme';
 import { type AppRole, useRole } from '@/contexts/role-context';
+import {
+  APPEARANCE_OPTIONS,
+  type ThemePreference,
+  useTheme,
+  useThemedStyles,
+} from '@/contexts/theme-context';
 import { LANGUAGE_OPTIONS, ROLE_SWITCH_OPTIONS } from '@/data/account';
 import { saveAccountState, useAccountPreferences } from '@/hooks/use-account-preferences';
 import { useGateQueue } from '@/hooks/use-gate-queue';
@@ -25,6 +31,8 @@ function formatCurrentClock(): string {
 
 export default function ProfileScreen() {
   const { role, setRole } = useRole();
+  const { preference, preferenceLabel, setPreference, statusBarStyle } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const {
     profile,
     employeeId,
@@ -39,6 +47,7 @@ export default function ProfileScreen() {
 
   const [rolePickerOpen, setRolePickerOpen] = useState(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
+  const [appearancePickerOpen, setAppearancePickerOpen] = useState(false);
   const [lastSyncedLabel, setLastSyncedLabel] = useState('11:41 · just now');
   const [serverProfile, setServerProfile] = useState<ProfileResponse | null>(null);
 
@@ -93,7 +102,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={statusBarStyle} />
       <SafeAreaView edges={['top']} style={styles.page}>
         <ScrollView
           style={styles.scroll}
@@ -270,6 +279,19 @@ export default function ProfileScreen() {
                 </Pressable>
 
                 <Pressable
+                  onPress={() => setAppearancePickerOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Appearance: ${preferenceLabel}. Change theme.`}
+                  style={({ pressed }) => [
+                    styles.listRow,
+                    styles.listRowBorder,
+                    pressed && styles.rowPressed,
+                  ]}>
+                  <Text style={styles.rowLabel}>Appearance</Text>
+                  <Text style={styles.rowStrongValue}>{preferenceLabel} ▾</Text>
+                </Pressable>
+
+                <Pressable
                   onPress={() => setLanguagePickerOpen(true)}
                   accessibilityRole="button"
                   accessibilityLabel={`Language: ${language.label}. Change language.`}
@@ -321,6 +343,15 @@ export default function ProfileScreen() {
       />
 
       <OptionPickerModal
+        visible={appearancePickerOpen}
+        title="Appearance"
+        options={APPEARANCE_OPTIONS}
+        selectedId={preference}
+        onSelect={(option) => setPreference(option.id as ThemePreference)}
+        onClose={() => setAppearancePickerOpen(false)}
+      />
+
+      <OptionPickerModal
         visible={languagePickerOpen}
         title="Language"
         options={LANGUAGE_OPTIONS}
@@ -332,7 +363,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -342,7 +373,7 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: 10,
-    paddingBottom: 24,
+    paddingBottom: 44,
   },
   appBar: {
     paddingTop: 8,
@@ -378,8 +409,8 @@ const styles = StyleSheet.create({
     opacity: 0.92,
   },
   identityHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 14,
   },
   avatar: {
@@ -387,8 +418,8 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   avatarText: {
     fontFamily: FontFamily.display,
@@ -415,8 +446,8 @@ const styles = StyleSheet.create({
     color: Palette.textMuted,
   },
   chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: 6,
     paddingTop: 4,
   },
@@ -425,7 +456,7 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSubtle,
   },
   detailsRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 12,
   },
   detailCol: {
@@ -438,7 +469,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 14,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   detailValue: {
@@ -448,7 +479,7 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   statsRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 10,
   },
   statCard: {
@@ -489,9 +520,9 @@ const styles = StyleSheet.create({
   },
   listRow: {
     minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
   },
   listRowBorder: {
@@ -525,15 +556,15 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     padding: 3,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
   },
   toggleTrackOn: {
     backgroundColor: Palette.bgInverse,
-    alignItems: 'flex-end',
+    alignItems: 'flex-end' as const,
   },
   toggleTrackOff: {
     backgroundColor: Palette.borderDefault,
-    alignItems: 'flex-start',
+    alignItems: 'flex-start' as const,
   },
   toggleKnob: {
     width: 24,

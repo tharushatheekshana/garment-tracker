@@ -1,16 +1,18 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { ShipmentRowCard } from '@/components/shipment-row-card';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { OFFLINE_DISPATCH_QUEUE, type OfflineDispatchItem } from '@/data/dispatch-transfers';
 
 export default function OfflineDispatchQueueScreen() {
+  const styles = useThemedStyles(createStyles);
   const { bottom } = useSafeAreaInsets();
   const [items, setItems] = useState<OfflineDispatchItem[]>([...OFFLINE_DISPATCH_QUEUE]);
   const [lastSynced, setLastSynced] = useState('Last synced 13:52 · 13 min ago');
@@ -103,18 +105,18 @@ export default function OfflineDispatchQueueScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette, isDark: boolean) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
   },
   offlineBanner: {
     minHeight: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 8,
-    backgroundColor: Palette.status.warning.fg,
+    backgroundColor: isDark ? '#b45309' : Palette.status.warning.fg,
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
@@ -125,7 +127,7 @@ const styles = StyleSheet.create({
   offlineBannerText: {
     fontFamily: FontFamily.body,
     fontSize: 14,
-    color: Palette.textOnInverse,
+    color: '#ffffff',
   },
   scroll: {
     flex: 1,
@@ -136,8 +138,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   summaryCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 14,
     backgroundColor: Palette.bgInverse,
     borderRadius: 14,
@@ -147,7 +149,7 @@ const styles = StyleSheet.create({
   summaryCount: {
     fontFamily: FontFamily.display,
     fontSize: 40,
-    lineHeight: 42,
+    lineHeight: 46,
     color: Palette.textAccent,
   },
   summaryText: {

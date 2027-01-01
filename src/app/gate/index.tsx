@@ -1,23 +1,37 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Notice } from '@/components/gate/screen';
 import { ShipmentRowCard } from '@/components/shipment-row-card';
-import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type ChipStatus, StatusChip } from '@/components/status-chip';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { GATE_TRANSFERS } from '@/data/gate-transfers';
+import { useAccountPreferences } from '@/hooks/use-account-preferences';
 import { useGateQueue } from '@/hooks/use-gate-queue';
 import { gateApi } from '@/services/gate-api';
-import type { GateSummary } from '@/types/gate';
+import type { GateSummary, Shipment } from '@/types/gate';
 
 const DEFAULT_GATE_COUNTS = { outToday: 14, inToday: 9, flagged: 1 } as const;
 
+function chipForShipment(item: Shipment): { status: ChipStatus; label: string } {
+  if (item.status === 'flagged') return { status: 'danger', label: 'Flagged' };
+  if (item.status === 'received') return { status: 'success', label: 'Received' };
+  if (item.status === 'arrived') return { status: 'success', label: 'Arrived' };
+  if (item.status === 'awaiting-exit') return { status: 'neutral', label: 'Awaiting exit' };
+  if (item.status === 'voided') return { status: 'danger', label: 'Voided' };
+  return { status: 'info', label: 'In transit' };
+}
+
 export default function GateHomeScreen() {
+  const styles = useThemedStyles(createStyles);
   const queueState = useGateQueue();
+  const { profile, branchShortName } = useAccountPreferences('gate');
   const [summary, setSummary] = useState<GateSummary | null>(null);
+  const [liveShipments, setLiveShipments] = useState<Shipment[] | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -28,11 +42,19 @@ export default function GateHomeScreen() {
           if (active) setSummary(data);
         })
         .catch(() => {});
+      gateApi
+        .shipments()
+        .then((list) => {
+          if (active) setLiveShipments(list.shipments);
+        })
+        .catch(() => {});
       return () => {
         active = false;
       };
     }, []),
   );
+
+  const firstName = profile.fullName.split(' ')[0] || 'Kasun';
 
   const gateStats = [
     {
@@ -72,18 +94,18 @@ export default function GateHomeScreen() {
           <View style={styles.greeting}>
             <View style={styles.greetingText}>
               <Text style={styles.eyebrow} numberOfLines={1}>
-                Main Gate · Sewing Plant
+                Main Gate · {branchShortName}
               </Text>
               <Text style={styles.heading} numberOfLines={1}>
-                Good morning, Kasun
+                Good morning, {firstName}
               </Text>
             </View>
             <Pressable
               onPress={() => router.replace('/profile')}
               accessibilityRole="button"
-              accessibilityLabel="Open Kasun Perera profile"
+              accessibilityLabel={`Open ${profile.fullName} profile`}
               style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
-              <Text style={styles.avatarText}>KP</Text>
+              <Text style={styles.avatarText}>{profile.initials}</Text>
             </Pressable>
           </View>
 
@@ -158,18 +180,49 @@ export default function GateHomeScreen() {
           </View>
 
           <View style={styles.list}>
-            {GATE_TRANSFERS.map((transfer) => (
-              <ShipmentRowCard
-                key={transfer.id}
-                id={transfer.id}
-                subtitle={transfer.homeSubtitle}
-                status={transfer.status}
-                statusLabel={transfer.statusLabel}
-                onPress={() =>
-                  router.push({ pathname: '/gate/exit-check', params: { id: transfer.id } })
-                }
-              />
-            ))}
+            {liveShipments !== null ? (
+              liveShipments.length === 0 ? (
+                <Notice>No recent gate transfers recorded yet.</Notice>
+              ) : (
+                liveShipments.slice(0, 4).map((item) => {
+                  const chip = chipForShipment(item);
+                  const targetPath =
+                    item.status === 'in-transit'
+                      ? '/gate/entry-check'
+                      : item.status === 'awaiting-exit'
+                        ? '/gate/exit-check'
+                        : '/manager/shipment-detail';
+                  return (
+                    <ShipmentRowCard
+                      key={item.id}
+                      id={item.id}
+                      subtitle={item.subtitle ?? `${item.from} → ${item.to} · ${item.vehicle}`}
+                      status={chip.status}
+                      statusLabel={chip.label}
+                      onPress={() =>
+                        router.push({
+                          pathname: targetPath,
+                          params: { id: item.id, vehicle: item.vehicle },
+                        })
+                      }
+                    />
+                  );
+                })
+              )
+            ) : (
+              GATE_TRANSFERS.map((transfer) => (
+                <ShipmentRowCard
+                  key={transfer.id}
+                  id={transfer.id}
+                  subtitle={transfer.homeSubtitle}
+                  status={transfer.status}
+                  statusLabel={transfer.statusLabel}
+                  onPress={() =>
+                    router.push({ pathname: '/gate/exit-check', params: { id: transfer.id } })
+                  }
+                />
+              ))
+            )}
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -177,19 +230,19 @@ export default function GateHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
   },
   content: {
     paddingTop: 6,
-    paddingBottom: 24,
+    paddingBottom: 36,
   },
   greeting: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
     paddingHorizontal: 20,
   },
@@ -200,7 +253,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   heading: {
@@ -213,8 +266,8 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   avatarText: {
     fontFamily: FontFamily.display,
@@ -222,8 +275,8 @@ const styles = StyleSheet.create({
     color: Palette.textAccent,
   },
   chips: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingTop: 12,
     paddingHorizontal: 20,
@@ -237,8 +290,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 16,
     padding: 20,
     backgroundColor: Palette.bgAccent,
@@ -254,8 +307,8 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 16,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   ctaIcon: {
     width: 34,
@@ -267,8 +320,8 @@ const styles = StyleSheet.create({
   ctaTitle: {
     fontFamily: FontFamily.display,
     fontSize: 28,
-    lineHeight: 28,
-    color: Palette.textPrimary,
+    lineHeight: 32,
+    color: Palette.textOnAccent,
   },
   ctaSubtitle: {
     fontFamily: FontFamily.bodySemiBold,
@@ -277,7 +330,7 @@ const styles = StyleSheet.create({
     color: Palette.textOnAccentMuted,
   },
   stats: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 10,
     paddingTop: 16,
     paddingHorizontal: 20,
@@ -301,14 +354,14 @@ const styles = StyleSheet.create({
   statValue: {
     fontFamily: FontFamily.display,
     fontSize: 34,
-    lineHeight: 34,
+    lineHeight: 40,
     paddingTop: 4,
     color: Palette.textPrimary,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingTop: 20,
     paddingHorizontal: 20,
   },
@@ -320,7 +373,7 @@ const styles = StyleSheet.create({
   seeAll: {
     fontFamily: FontFamily.body,
     fontSize: 14,
-    textDecorationLine: 'underline',
+    textDecorationLine: 'underline' as const,
     color: Palette.textPrimary,
   },
   list: {

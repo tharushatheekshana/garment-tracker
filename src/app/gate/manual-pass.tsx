@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { FieldLabel } from '@/components/form-field';
 import { ScreenHeader } from '@/components/screen-header';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
+import { useAccountPreferences } from '@/hooks/use-account-preferences';
 import { gateApi, GateApiError } from '@/services/gate-api';
 
 const KEYPAD_ROWS = [
@@ -28,7 +30,10 @@ function formatTransferId(digits: string): string {
 export default function ManualPassIdScreen() {
   const { bottom } = useSafeAreaInsets();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
-  const [digits, setDigits] = useState('26100418');
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const { employeeId } = useAccountPreferences('gate');
+  const [digits, setDigits] = useState('');
   const [busy, setBusy] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
@@ -64,9 +69,13 @@ export default function ManualPassIdScreen() {
     try {
       const result = await gateApi.lookup(formattedId, {
         mode: scanMode,
-        officerId: 'TRD-04217',
+        officerId: employeeId,
         reason: 'damaged-qr',
       });
+      if (!result.found) {
+        setLookupError(`Transfer ${result.transferId} was not found.`);
+        return;
+      }
       if (result.shipment?.status === 'voided') {
         setLookupError('This gate pass has been voided. Do not admit or release the vehicle.');
         return;
@@ -144,6 +153,7 @@ export default function ManualPassIdScreen() {
                         <Image
                           source={require('@/assets/images/gate/backspace.svg')}
                           style={styles.backspaceIcon}
+                          tintColor={isDark ? palette.textPrimary : undefined}
                         />
                       ) : (
                         <Text style={[styles.keyText, isClear && styles.keyClearText]}>{key}</Text>
@@ -181,7 +191,7 @@ export default function ManualPassIdScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -204,8 +214,8 @@ const styles = StyleSheet.create({
     borderColor: Palette.borderInput,
     borderRadius: 12,
     paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
   },
   idValue: {
@@ -226,7 +236,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   keypadRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
   },
   key: {
@@ -236,8 +246,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.6,
     borderColor: Palette.borderStrong,
     borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   keyPressed: {
     backgroundColor: Palette.status.neutral.bg,
@@ -246,7 +256,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.display,
     fontSize: 28,
     letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textPrimary,
   },
   keyClearText: {

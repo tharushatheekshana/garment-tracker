@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 
 const PERMISSION_STEPS = [
   { num: '1', text: 'Open Chrome menu ⋮ → Settings' },
@@ -15,6 +16,7 @@ const PERMISSION_STEPS = [
 
 export default function CameraBlockedScreen() {
   const { bottom } = useSafeAreaInsets();
+  const styles = useThemedStyles(createStyles);
   const [settingsHint, setSettingsHint] = useState(false);
 
   const handleOpenSettings = async () => {
@@ -88,7 +90,7 @@ export default function CameraBlockedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -102,7 +104,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   result: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingTop: 28,
     paddingBottom: 8,
     gap: 10,
@@ -110,9 +112,9 @@ const styles = StyleSheet.create({
   badgeSlot: {
     width: 104,
     height: 104,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'visible',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    overflow: 'visible' as const,
   },
   badgeImage: {
     width: 124,
@@ -123,13 +125,13 @@ const styles = StyleSheet.create({
     fontSize: 28,
     letterSpacing: 0.3,
     color: Palette.status.warning.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   subtitle: {
     fontFamily: FontFamily.bodyRegular,
     fontSize: 14,
     color: Palette.textSecondary,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   stepsCard: {
     backgroundColor: Palette.bgSurface,
@@ -141,8 +143,8 @@ const styles = StyleSheet.create({
   },
   stepRow: {
     minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     paddingVertical: 8,
   },
@@ -155,8 +157,8 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: 14,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   stepNumText: {
     fontFamily: FontFamily.body,

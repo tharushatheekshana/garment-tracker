@@ -7,7 +7,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
@@ -16,8 +15,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ActionButton } from '@/components/action-button';
 import { SelectField, TextInputField } from '@/components/form-field';
 import { OptionPickerModal, type PickerOption } from '@/components/option-picker-modal';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useRole } from '@/contexts/role-context';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { ROLE_PROFILES, SIGN_IN_BRANCH_OPTIONS } from '@/data/account';
 import { saveAccountState, useAccountPreferences } from '@/hooks/use-account-preferences';
 import { ApiClientError, authApi, branchesApi } from '@/services/api-client';
@@ -25,6 +25,8 @@ import { ApiClientError, authApi, branchesApi } from '@/services/api-client';
 export default function SignInScreen() {
   const { bottom } = useSafeAreaInsets();
   const { role, setRole } = useRole();
+  const { isDark, palette, statusBarStyle } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const {
     profile,
     employeeId: initialEmployeeId,
@@ -32,8 +34,8 @@ export default function SignInScreen() {
     updateSignIn,
   } = useAccountPreferences(role);
 
-  const [employeeId, setEmployeeId] = useState(initialEmployeeId);
-  const [password, setPassword] = useState('TRD#pass26');
+  const [employeeId, setEmployeeId] = useState(__DEV__ ? initialEmployeeId : '');
+  const [password, setPassword] = useState(__DEV__ ? 'TRD#pass26' : '');
   const [showPassword, setShowPassword] = useState(false);
   const [branchOptions, setBranchOptions] = useState<readonly PickerOption[]>(SIGN_IN_BRANCH_OPTIONS);
   const [branch, setBranch] = useState<PickerOption>(initialBranch);
@@ -94,7 +96,11 @@ export default function SignInScreen() {
         setError(err.message);
         return;
       }
-      // Graceful offline/static-preview fallback when the API host is unreachable.
+      if (!__DEV__) {
+        setError('Unable to reach the TrendyPass server. Check your connection and try again.');
+        return;
+      }
+      // Graceful offline/static-preview fallback in development when the API host is unreachable.
       updateSignIn(trimmedId, branch, role);
       router.replace(profile.homeRoute);
     } finally {
@@ -104,7 +110,7 @@ export default function SignInScreen() {
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={statusBarStyle} />
       <SafeAreaView edges={['top']} style={styles.page}>
         <KeyboardAvoidingView
           style={styles.page}
@@ -181,6 +187,7 @@ export default function SignInScreen() {
                 <Image
                   source={require('@/assets/images/account/building.svg')}
                   style={styles.buildingIcon}
+                  tintColor={isDark ? palette.textMuted : undefined}
                 />
               }
             />
@@ -221,6 +228,7 @@ export default function SignInScreen() {
                 <Image
                   source={require('@/assets/images/account/lock.svg')}
                   style={styles.lockIcon}
+                  tintColor={isDark ? palette.textMuted : undefined}
                 />
                 <Text style={styles.securityText}>Secured with role-based access</Text>
               </View>
@@ -241,7 +249,7 @@ export default function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -261,8 +269,8 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgAccent,
     borderWidth: 2.4,
     borderColor: Palette.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   brandIcon: {
     width: 38,
@@ -303,14 +311,14 @@ const styles = StyleSheet.create({
   },
   forgotRow: {
     paddingTop: 14,
-    alignItems: 'flex-end',
+    alignItems: 'flex-end' as const,
   },
   forgotLink: {
     fontFamily: FontFamily.body,
     fontSize: 13,
     lineHeight: 16,
     color: Palette.textSecondary,
-    textDecorationLine: 'underline',
+    textDecorationLine: 'underline' as const,
   },
   forgotBanner: {
     marginTop: 12,
@@ -336,14 +344,14 @@ const styles = StyleSheet.create({
   },
   footer: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-end' as const,
     paddingTop: 24,
     gap: 14,
   },
   securityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 6,
   },
   lockIcon: {

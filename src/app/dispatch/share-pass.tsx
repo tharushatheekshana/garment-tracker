@@ -1,18 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { FieldLabel } from '@/components/form-field';
 import { ScreenHeader } from '@/components/screen-header';
 import { type ChipStatus, StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
 
 type ChannelId = 'whatsapp' | 'sms' | 'in_app';
 
 export default function ShareDigitalPassScreen() {
+  const styles = useThemedStyles(createStyles);
   const { bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const transfer = findDispatchTransfer(id);
@@ -173,7 +175,7 @@ export default function ShareDigitalPassScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -193,9 +195,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   passTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
   passId: {
@@ -217,8 +219,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   recipientRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     backgroundColor: Palette.bgSurface,
     borderWidth: 1,
@@ -237,8 +239,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Palette.borderDefault,
     backgroundColor: Palette.bgSurface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   radioActive: {
     backgroundColor: Palette.bgInverse,

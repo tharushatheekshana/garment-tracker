@@ -3,7 +3,6 @@ import {
   Platform,
   Pressable,
   type StyleProp,
-  StyleSheet,
   Text,
   TextInput,
   type TextInputProps,
@@ -11,9 +10,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 
 export function FieldLabel({ children }: { children: string }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Text style={styles.label} numberOfLines={1}>
       {children}
@@ -37,6 +38,9 @@ export function TextInputField({
   inputBoxStyle,
   ...inputProps
 }: TextInputFieldProps) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={[styles.group, containerStyle]}>
       <FieldLabel>{label}</FieldLabel>
@@ -44,8 +48,8 @@ export function TextInputField({
         {leading}
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor={Palette.textMuted}
-          selectionColor={Palette.textPrimary}
+          placeholderTextColor={palette.textMuted}
+          selectionColor={palette.textPrimary}
           style={[styles.textInput, Platform.OS === 'web' && styles.webTextInput]}
           {...inputProps}
         />
@@ -74,6 +78,8 @@ export function SelectField({
   trailingText = '▾',
   containerStyle,
 }: SelectFieldProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={[styles.group, containerStyle]}>
       <FieldLabel>{label}</FieldLabel>
@@ -92,7 +98,7 @@ export function SelectField({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   group: {
     gap: 6,
   },
@@ -100,7 +106,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   inputBox: {
@@ -110,8 +116,8 @@ const styles = StyleSheet.create({
     borderColor: Palette.borderInput,
     borderRadius: 12,
     paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
   },
   pressed: {
