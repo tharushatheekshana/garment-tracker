@@ -1,5 +1,6 @@
 import { fetch } from 'expo/fetch';
 
+import { getApiBaseUrl, loadAuthToken } from '@/services/api-client';
 import type {
   DemoPassesResponse,
   GateConfig,
@@ -28,9 +29,15 @@ export class GateApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${process.env.EXPO_PUBLIC_GATE_API_URL ?? ''}/api/gate/${path}`, {
+  const token = await loadAuthToken();
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(`${baseUrl}/api/gate/${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init?.headers,
+    },
     signal: AbortSignal.timeout(15000),
   });
   const body = await response.json();

@@ -182,6 +182,7 @@ export class GateDatabase {
     }
   }
   close() { this.db.close(); }
+  getConnection(): DatabaseSync { return this.db; }
   private putShipment(shipment: Shipment, position = 100) {
     this.db.prepare('INSERT INTO shipments VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data').run(shipment.id, JSON.stringify(shipment), position);
   }

@@ -1,10 +1,13 @@
 import { timingSafeEqual } from 'node:crypto';
 
 import { GateError } from './gate-database';
+import { authenticateRequest, corsHeaders } from './http-middleware';
 import type { ScanRequest } from '../types/gate';
 
 export function authorize(request: Request) {
-  // Local development works immediately. Production must be connected to officer auth.
+  // Accept valid officer session tokens in all environments; keep dev open for local UI tests.
+  const sessionAuth = authenticateRequest(request);
+  if (sessionAuth) return;
   if (process.env.NODE_ENV !== 'production') return;
   const token = process.env.GATE_API_TOKEN;
   if (!token) throw new GateError('Officer authentication is not configured.', 503);
@@ -14,9 +17,9 @@ export function authorize(request: Request) {
   if (actualBytes.length !== expectedBytes.length || !timingSafeEqual(actualBytes, expectedBytes)) throw new GateError('Officer authentication required.', 401);
 }
 export function apiError(error: unknown) {
-  return Response.json({ error: error instanceof GateError ? error.message : 'The gate service could not complete this request.' }, { status: error instanceof GateError ? error.status : 500 });
+  return Response.json({ error: error instanceof GateError ? error.message : 'The gate service could not complete this request.' }, { status: error instanceof GateError ? error.status : 500, headers: corsHeaders() });
 }
-export function jsonResponse(data: unknown) { return Response.json(data, { headers: { 'Cache-Control': 'no-store' } }); }
+export function jsonResponse(data: unknown) { return Response.json(data, { headers: corsHeaders() }); }
 export async function parseScan(request: Request): Promise<ScanRequest> {
   if (Number(request.headers.get('Content-Length')) > 8192) throw new GateError('Scan is too large.', 413);
   const raw = await request.text();
