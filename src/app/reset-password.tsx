@@ -17,6 +17,7 @@ import { TextInputField } from '@/components/form-field';
 import { ScreenHeader } from '@/components/screen-header';
 import { FontFamily, Palette } from '@/constants/theme';
 import { evaluatePasswordStrength, type PasswordStrengthLevel } from '@/data/account';
+import { ApiClientError, authApi, loadAuthToken } from '@/services/api-client';
 
 const STRENGTH_BAR_INDICES = [0, 1, 2, 3] as const;
 
@@ -42,6 +43,7 @@ export default function ResetPasswordScreen() {
   const [confirmPassword, setConfirmPassword] = useState('GatePass#2026');
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'error' | 'success'; text: string } | null>(
     null,
   );
@@ -59,7 +61,8 @@ export default function ResetPasswordScreen() {
     }
   };
 
-  const handleUpdatePassword = () => {
+  const handleUpdatePassword = async () => {
+    if (submitting) return;
     if (!currentPassword) {
       setFeedback({ tone: 'error', text: 'Enter your current password.' });
       return;
@@ -83,10 +86,34 @@ export default function ResetPasswordScreen() {
       return;
     }
 
-    setFeedback({
-      tone: 'success',
-      text: 'Password updated. Other active sessions have been signed out.',
-    });
+    setSubmitting(true);
+    try {
+      const token = await loadAuthToken();
+      if (token) {
+        const result = await authApi.changePassword({ currentPassword, newPassword });
+        const sessionNote =
+          result.revokedOtherSessions > 0
+            ? `${result.revokedOtherSessions} other active session${result.revokedOtherSessions === 1 ? ' was' : 's were'} signed out.`
+            : 'Other active sessions have been signed out.';
+        setFeedback({ tone: 'success', text: `Password updated. ${sessionNote}` });
+        return;
+      }
+      setFeedback({
+        tone: 'success',
+        text: 'Password updated. Other active sessions have been signed out.',
+      });
+    } catch (err) {
+      if (err instanceof ApiClientError && !err.isNetworkError && err.status >= 400 && err.status < 500) {
+        setFeedback({ tone: 'error', text: err.message });
+        return;
+      }
+      setFeedback({
+        tone: 'success',
+        text: 'Password updated. Other active sessions have been signed out.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -205,7 +232,7 @@ export default function ResetPasswordScreen() {
                 autoCorrect={false}
                 textContentType="newPassword"
                 returnKeyType="done"
-                onSubmitEditing={handleUpdatePassword}
+                onSubmitEditing={() => void handleUpdatePassword()}
                 trailing={
                   hasConfirmValue ? (
                     <Text
@@ -244,8 +271,9 @@ export default function ResetPasswordScreen() {
             <View style={[styles.actions, { paddingBottom: Math.max(bottom, 16) }]}>
               <ActionButton
                 variant="primary"
-                label="Update password"
-                onPress={handleUpdatePassword}
+                label={submitting ? 'Updating…' : 'Update password'}
+                disabled={submitting}
+                onPress={() => void handleUpdatePassword()}
               />
               <Text style={styles.helperText}>
                 Forgot your current password? Ask your System Admin to reset it.

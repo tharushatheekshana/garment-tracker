@@ -1,7 +1,7 @@
 import { useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,8 +11,10 @@ import { StatusChip } from '@/components/status-chip';
 import { FontFamily, Palette } from '@/constants/theme';
 import { type AppRole, useRole } from '@/contexts/role-context';
 import { LANGUAGE_OPTIONS, ROLE_SWITCH_OPTIONS } from '@/data/account';
-import { useAccountPreferences } from '@/hooks/use-account-preferences';
+import { saveAccountState, useAccountPreferences } from '@/hooks/use-account-preferences';
 import { useGateQueue } from '@/hooks/use-gate-queue';
+import { authApi, loadAuthToken, profileApi } from '@/services/api-client';
+import type { ProfileResponse } from '@/types/backend';
 
 function formatCurrentClock(): string {
   const now = new Date();
@@ -38,6 +40,37 @@ export default function ProfileScreen() {
   const [rolePickerOpen, setRolePickerOpen] = useState(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [lastSyncedLabel, setLastSyncedLabel] = useState('11:41 · just now');
+  const [serverProfile, setServerProfile] = useState<ProfileResponse | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void loadAuthToken()
+      .then((token) => {
+        if (!active || !token) return null;
+        return profileApi.get();
+      })
+      .then((res) => {
+        if (!active || !res) return;
+        setServerProfile(res);
+        void saveAccountState({
+          languageId: res.user.languageId,
+          scanSoundEnabled: res.user.scanSoundEnabled,
+        });
+      })
+      .catch(() => {
+        // Offline or unauthenticated preview: keep local role profile defaults.
+      });
+    return () => {
+      active = false;
+    };
+  }, [role]);
+
+  const activeServerProfile = serverProfile?.user.role === role ? serverProfile : null;
+  const displayFullName = activeServerProfile?.user.fullName ?? profile.fullName;
+  const displayInitials = activeServerProfile?.user.initials ?? profile.initials;
+  const displayEmployeeId = activeServerProfile?.user.employeeId ?? employeeId;
+  const displayBranchShortName = activeServerProfile?.user.branchShortName ?? branchShortName;
+  const displayStats = activeServerProfile?.stats ?? profile.stats;
 
   const isOffline = gateQueue.ready && !gateQueue.online;
   const pendingCount = gateQueue.scans.filter((scan) => scan.status === 'pending').length;
@@ -52,7 +85,10 @@ export default function ProfileScreen() {
   };
 
   const handleSignOut = () => {
-    router.replace('/sign-in');
+    setServerProfile(null);
+    void authApi.logout().finally(() => {
+      router.replace('/sign-in');
+    });
   };
 
   return (
@@ -74,18 +110,18 @@ export default function ProfileScreen() {
             <Pressable
               onPress={() => router.push('/reset-password')}
               accessibilityRole="button"
-              accessibilityLabel={`${profile.fullName}, ${employeeId}. Open account security and reset password.`}
+              accessibilityLabel={`${displayFullName}, ${displayEmployeeId}. Open account security and reset password.`}
               style={({ pressed }) => [styles.identityCard, pressed && styles.cardPressed]}>
               <View style={styles.identityHeader}>
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{profile.initials}</Text>
+                  <Text style={styles.avatarText}>{displayInitials}</Text>
                 </View>
                 <View style={styles.who}>
                   <Text style={styles.userName} numberOfLines={1}>
-                    {profile.fullName}
+                    {displayFullName}
                   </Text>
                   <Text style={styles.employeeCode} numberOfLines={1}>
-                    {employeeId}
+                    {displayEmployeeId}
                   </Text>
                   <View style={styles.chips}>
                     <StatusChip label={profile.roleLabel} status="neutral" />
@@ -102,7 +138,7 @@ export default function ProfileScreen() {
                     Branch
                   </Text>
                   <Text style={styles.detailValue} numberOfLines={1}>
-                    {branchShortName}
+                    {displayBranchShortName}
                   </Text>
                 </View>
                 <View style={styles.detailCol}>
@@ -128,37 +164,37 @@ export default function ProfileScreen() {
               <Pressable
                 onPress={() => router.replace(profile.shipmentsRoute)}
                 accessibilityRole="button"
-                accessibilityLabel={`${profile.stats.primary.label}: ${profile.stats.primary.value}`}
+                accessibilityLabel={`${displayStats.primary.label}: ${displayStats.primary.value}`}
                 style={({ pressed }) => [styles.statCard, pressed && styles.cardPressed]}>
                 <Text style={styles.fieldLabel} numberOfLines={1}>
-                  {profile.stats.primary.label}
+                  {displayStats.primary.label}
                 </Text>
-                <Text style={styles.statValue}>{profile.stats.primary.value}</Text>
+                <Text style={styles.statValue}>{displayStats.primary.value}</Text>
               </Pressable>
               <Pressable
                 onPress={() => router.replace(profile.shipmentsRoute)}
                 accessibilityRole="button"
-                accessibilityLabel={`${profile.stats.secondary.label}: ${profile.stats.secondary.value}`}
+                accessibilityLabel={`${displayStats.secondary.label}: ${displayStats.secondary.value}`}
                 style={({ pressed }) => [styles.statCard, pressed && styles.cardPressed]}>
                 <Text style={styles.fieldLabel} numberOfLines={1}>
-                  {profile.stats.secondary.label}
+                  {displayStats.secondary.label}
                 </Text>
-                <Text style={styles.statValue}>{profile.stats.secondary.value}</Text>
+                <Text style={styles.statValue}>{displayStats.secondary.value}</Text>
               </Pressable>
               <Pressable
                 onPress={() => router.replace('/manager/alerts')}
                 accessibilityRole="button"
-                accessibilityLabel={`${profile.stats.flagged.label}: ${profile.stats.flagged.value}`}
+                accessibilityLabel={`${displayStats.flagged.label}: ${displayStats.flagged.value}`}
                 style={({ pressed }) => [
                   styles.statCard,
                   styles.statCardDanger,
                   pressed && styles.cardPressed,
                 ]}>
                 <Text style={[styles.fieldLabel, styles.dangerText]} numberOfLines={1}>
-                  {profile.stats.flagged.label}
+                  {displayStats.flagged.label}
                 </Text>
                 <Text style={[styles.statValue, styles.dangerText]}>
-                  {profile.stats.flagged.value}
+                  {displayStats.flagged.value}
                 </Text>
               </Pressable>
             </View>
