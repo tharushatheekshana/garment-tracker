@@ -1,23 +1,41 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Notice } from '@/components/gate/screen';
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import {
   INCOMING_TRANSFERS,
   RECEIVING_OFFICER,
   RECEIVING_STATS,
 } from '@/data/receiving-transfers';
+import { useAccountPreferences } from '@/hooks/use-account-preferences';
 import { useGateQueue } from '@/hooks/use-gate-queue';
 import { useReceivingShipments } from '@/hooks/use-receiving-shipments';
 
 export default function ReceivingHomeScreen() {
+  const { statusBarStyle } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const queueState = useGateQueue();
-  const { data: liveReceiving } = useReceivingShipments();
+  const { profile } = useAccountPreferences('receiving');
+  const { data: liveReceiving, refresh } = useReceivingShipments();
+
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh]),
+  );
+
+  const plantContext = liveReceiving
+    ? liveReceiving.branch.name.replace(' – ', ' · ')
+    : RECEIVING_OFFICER.plantContext;
+  const greetingName = profile.fullName.split(' ')[0] || RECEIVING_OFFICER.greetingName;
   const isOffline = queueState.ready && !queueState.online;
   const waiting = queueState.scans.filter((scan) => scan.status === 'pending').length;
   const statusLabel = isOffline
@@ -56,24 +74,24 @@ export default function ReceivingHomeScreen() {
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={statusBarStyle} />
       <SafeAreaView edges={['top']} style={styles.page}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.greeting}>
             <View style={styles.greetingText}>
               <Text style={styles.label} numberOfLines={1}>
-                {RECEIVING_OFFICER.plantContext}
+                {plantContext}
               </Text>
               <Text style={styles.heading} numberOfLines={1}>
-                Good morning, {RECEIVING_OFFICER.greetingName}
+                Good morning, {greetingName}
               </Text>
             </View>
             <Pressable
               onPress={() => router.replace('/profile')}
               accessibilityRole="button"
-              accessibilityLabel="Open Ruwan Silva profile"
+              accessibilityLabel={`Open ${profile.fullName} profile`}
               style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
-              <Text style={styles.avatarText}>{RECEIVING_OFFICER.initials}</Text>
+              <Text style={styles.avatarText}>{profile.initials}</Text>
             </Pressable>
           </View>
 
@@ -142,22 +160,26 @@ export default function ReceivingHomeScreen() {
               </Pressable>
             </View>
 
-            {incomingRows.map((transfer) => (
-              <ShipmentRowCard
-                key={transfer.id}
-                id={transfer.id}
-                subtitle={transfer.subtitle}
-                status={transfer.status}
-                statusLabel={transfer.statusLabel}
-                statusDot={transfer.statusDot}
-                onPress={() =>
-                  router.push({
-                    pathname: '/receiving/piece-count',
-                    params: { id: transfer.id },
-                  })
-                }
-              />
-            ))}
+            {incomingRows.length === 0 ? (
+              <Notice>No incoming shipments waiting at this plant right now.</Notice>
+            ) : (
+              incomingRows.map((transfer) => (
+                <ShipmentRowCard
+                  key={transfer.id}
+                  id={transfer.id}
+                  subtitle={transfer.subtitle}
+                  status={transfer.status}
+                  statusLabel={transfer.statusLabel}
+                  statusDot={transfer.statusDot}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/receiving/piece-count',
+                      params: { id: transfer.id },
+                    })
+                  }
+                />
+              ))
+            )}
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -165,7 +187,7 @@ export default function ReceivingHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -173,11 +195,11 @@ const styles = StyleSheet.create({
   content: {
     gap: 14,
     paddingTop: 6,
-    paddingBottom: 24,
+    paddingBottom: 36,
   },
   greeting: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     paddingHorizontal: 20,
   },
@@ -189,7 +211,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   heading: {
@@ -203,8 +225,8 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   avatarText: {
     fontFamily: FontFamily.body,
@@ -212,8 +234,8 @@ const styles = StyleSheet.create({
     color: Palette.textAccent,
   },
   chips: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingHorizontal: 20,
   },
@@ -222,8 +244,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 16,
     padding: 20,
     backgroundColor: Palette.bgAccent,
@@ -239,8 +261,8 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 16,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   ctaIcon: {
     width: 34,
@@ -252,8 +274,8 @@ const styles = StyleSheet.create({
   ctaTitle: {
     fontFamily: FontFamily.display,
     fontSize: 28,
-    lineHeight: 28,
-    color: Palette.textPrimary,
+    lineHeight: 32,
+    color: Palette.textOnAccent,
   },
   ctaSubtitle: {
     fontFamily: FontFamily.bodySemiBold,
@@ -262,7 +284,7 @@ const styles = StyleSheet.create({
     color: Palette.textOnAccentMuted,
   },
   stats: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 10,
   },
   stat: {
@@ -289,21 +311,21 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   sectionTitle: {
     fontFamily: FontFamily.display,
     fontSize: 19,
     letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textPrimary,
   },
   seeAll: {
     fontFamily: FontFamily.body,
     fontSize: 13,
-    textDecorationLine: 'underline',
+    textDecorationLine: 'underline' as const,
     color: Palette.textPrimary,
   },
 });

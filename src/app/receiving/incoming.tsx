@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import {
   FEATURED_INCOMING_SHIPMENT,
   INCOMING_FILTER_PILLS,
@@ -43,12 +44,20 @@ function mapLiveRow(item: ReceivingShipmentDto): IncomingShipmentListItem {
 }
 
 export default function IncomingShipmentsScreen() {
+  const { isDark, palette, statusBarStyle } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [activeFilter, setActiveFilter] = useState<IncomingFilterId>('all');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const { data: liveData } = useReceivingShipments({ filter: activeFilter, query });
+  const { data: liveData, refresh } = useReceivingShipments({ filter: activeFilter, query });
   const normalizedQuery = query.trim().toLowerCase();
+
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh]),
+  );
 
   const plantName = liveData ? liveData.branch.name.replace(' – ', ' ') : RECEIVING_OFFICER.plantName;
   const totalToday = liveData ? liveData.summary.totalToday : INCOMING_TOTAL_TODAY;
@@ -143,7 +152,7 @@ export default function IncomingShipmentsScreen() {
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={statusBarStyle} />
       <SafeAreaView edges={['top']} style={styles.page}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
@@ -167,6 +176,7 @@ export default function IncomingShipmentsScreen() {
               <Image
                 source={require('@/assets/images/receiving/search.svg')}
                 style={styles.searchIcon}
+                tintColor={isDark ? palette.textPrimary : undefined}
               />
             </Pressable>
           </View>
@@ -179,7 +189,8 @@ export default function IncomingShipmentsScreen() {
                 onChangeText={setQuery}
                 accessibilityLabel="Search by transfer ID, origin, or vehicle"
                 placeholder="Transfer ID, plant, or vehicle"
-                placeholderTextColor={Palette.textSubtle}
+                placeholderTextColor={palette.textMuted}
+                selectionColor={palette.textPrimary}
                 autoCapitalize="none"
                 autoCorrect={false}
                 returnKeyType="search"
@@ -199,7 +210,7 @@ export default function IncomingShipmentsScreen() {
 
           <View style={styles.stats}>
             {summaryStats.map((stat) => {
-              const tone = Palette.status[stat.tone];
+              const tone = palette.status[stat.tone];
               return (
                 <Pressable
                   key={stat.id}
@@ -259,7 +270,7 @@ export default function IncomingShipmentsScreen() {
                 <View style={styles.featuredDivider} />
 
                 <View style={styles.featuredBottom}>
-                  <Text style={styles.featuredManifest} numberOfLines={1}>
+                  <Text style={styles.featuredManifest} numberOfLines={2}>
                     {featuredCard.manifestLine}
                   </Text>
                   <ActionButton
@@ -305,17 +316,17 @@ export default function IncomingShipmentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
   },
   content: {
-    paddingBottom: 24,
+    paddingBottom: 36,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -343,16 +354,16 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.6,
     borderColor: Palette.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   searchIcon: {
     width: 20,
     height: 20,
   },
   searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingHorizontal: 20,
     paddingBottom: 12,
@@ -375,7 +386,7 @@ const styles = StyleSheet.create({
   },
   clearButton: {
     minHeight: 48,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     paddingHorizontal: 6,
   },
   clearText: {
@@ -384,13 +395,13 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   stats: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     paddingHorizontal: 20,
   },
   statCard: {
     flex: 1,
-    height: 66,
+    minHeight: 70,
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -400,17 +411,17 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
   },
   statValue: {
     fontFamily: FontFamily.display,
     fontSize: 30,
-    lineHeight: 30,
+    lineHeight: 34,
     letterSpacing: 0.3,
   },
   filters: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingTop: 12,
     paddingHorizontal: 20,
@@ -420,21 +431,21 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   filterPillActive: {
-    backgroundColor: Palette.bgInverse,
+    backgroundColor: Palette.bgPrimaryButton,
   },
   filterText: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textSecondary,
   },
   filterTextActive: {
-    color: Palette.textOnInverse,
+    color: Palette.textOnPrimaryButton,
   },
   list: {
     gap: 10,
@@ -450,9 +461,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   featuredTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
   },
   featuredId: {
@@ -470,9 +481,9 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.borderSubtle,
   },
   featuredBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 10,
   },
   featuredManifest: {
@@ -487,7 +498,7 @@ const styles = StyleSheet.create({
   },
   emptyState: {
     paddingVertical: 24,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: 4,
   },
   emptyTitle: {
@@ -499,7 +510,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bodyRegular,
     fontSize: 14,
     color: Palette.textMuted,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   pressed: {
     opacity: 0.85,

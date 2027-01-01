@@ -3,8 +3,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { GateButton, GateHeader, GateScreen, gateStyles, Notice } from '@/components/gate/screen';
-import { FontFamily, Palette } from '@/constants/theme';
+import { GateButton, GateHeader, GateScreen, Notice, useGateStyles } from '@/components/gate/screen';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { DEFAULT_GATE_TRANSFER } from '@/data/gate-transfers';
 import { useGateQueue } from '@/hooks/use-gate-queue';
 import { gateApi } from '@/services/gate-api';
@@ -13,6 +14,9 @@ type ScanMode = 'exit' | 'entry';
 
 export default function ScanScreen() {
   const { demo, mode: initialMode } = useLocalSearchParams<{ demo?: string; mode?: string }>();
+  const { palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const gateStyles = useGateStyles();
   const [mode, setMode] = useState<ScanMode>(initialMode === 'entry' ? 'entry' : 'exit');
   const [permission, requestPermission] = useCameraPermissions();
   const [camera, setCamera] = useState(false);
@@ -221,6 +225,7 @@ export default function ScanScreen() {
           value={token}
           onChangeText={setToken}
           placeholder="Scan or paste the signed QR contents"
+          placeholderTextColor={palette.textMuted}
           accessibilityLabel="Signed pass"
           style={gateStyles.input}
           autoCapitalize="none"
@@ -233,6 +238,7 @@ export default function ScanScreen() {
           value={vehicle}
           onChangeText={setVehicle}
           placeholder="e.g. WP LB-4521"
+          placeholderTextColor={palette.textMuted}
           accessibilityLabel="Vehicle plate"
           style={gateStyles.input}
           autoCapitalize="characters"
@@ -246,6 +252,7 @@ export default function ScanScreen() {
               value={sealNumber}
               onChangeText={setSealNumber}
               placeholder="e.g. 8841"
+              placeholderTextColor={palette.textMuted}
               accessibilityLabel="Seal number"
               style={gateStyles.input}
               autoCapitalize="characters"
@@ -293,9 +300,9 @@ export default function ScanScreen() {
     </GateScreen>
   );
 }
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   modeSwitch: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     padding: 4,
     borderRadius: 14,
     backgroundColor: Palette.bgSubtle,
@@ -306,8 +313,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 44,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   modeTabActive: {
     backgroundColor: Palette.bgAccent,
@@ -319,14 +326,14 @@ const styles = StyleSheet.create({
     color: Palette.textMuted,
   },
   modeTextActive: {
-    color: Palette.textPrimary,
+    color: Palette.textOnAccent,
   },
-  camera: { height: 240, borderRadius: 18, overflow: 'hidden', backgroundColor: Palette.bgInverse },
+  camera: { height: 240, borderRadius: 18, overflow: 'hidden' as const, backgroundColor: Palette.bgCamera },
   cameraPlaceholder: {
     minHeight: 180,
     padding: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
     gap: 10,
     backgroundColor: Palette.bgInverse,
     borderRadius: 18,
@@ -335,12 +342,12 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.display,
     fontSize: 24,
     color: Palette.textAccent,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   cameraText: {
     fontFamily: FontFamily.bodyRegular,
     fontSize: 14,
     color: Palette.textOnInverse,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
 });

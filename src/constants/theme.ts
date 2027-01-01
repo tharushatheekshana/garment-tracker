@@ -16,11 +16,11 @@ export const Colors = {
     textSecondary: '#60646C',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#FAFAFA',
+    background: '#09090B',
+    backgroundElement: '#121215',
+    backgroundSelected: '#1A1A1F',
+    textSecondary: '#A1A1AE',
   },
 } as const;
 
@@ -51,8 +51,54 @@ export const Fonts = Platform.select({
   },
 });
 
-// TrendyPass design tokens (Figma: TrendyPass – Gate Officer Mobile UI). Light only.
-export const Palette = {
+export type StatusColorPair = {
+  bg: string;
+  fg: string;
+};
+
+export type AppPalette = {
+  bgPage: string;
+  bgSurface: string;
+  bgSubtle: string;
+  bgMap: string;
+  bgRowFlagged: string;
+  bgAccent: string;
+  bgInverse: string;
+  bgPrimaryButton: string;
+  bgDangerSolid: string;
+  bgCamera: string;
+  borderDefault: string;
+  borderSubtle: string;
+  borderInput: string;
+  borderStrong: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  textSubtle: string;
+  textAccent: string;
+  textOnAccent: string;
+  textOnInverse: string;
+  textOnPrimaryButton: string;
+  textOnDanger: string;
+  textOnAccentMuted: string;
+  textOnInverseMuted: string;
+  textInverseMuted: string;
+  textSuccessDetail: string;
+  dangerOverlay: string;
+  buttonBevel: string;
+  backdrop: string;
+  status: {
+    info: StatusColorPair;
+    success: StatusColorPair;
+    warning: StatusColorPair;
+    neutral: StatusColorPair;
+    danger: StatusColorPair;
+    inverse: StatusColorPair;
+  };
+};
+
+// TrendyPass design tokens (Figma: TrendyPass – Gate Officer Mobile UI).
+export const LightPalette: AppPalette = {
   bgPage: '#f3f1ea',
   bgSurface: '#ffffff',
   bgSubtle: '#eceae3',
@@ -60,6 +106,8 @@ export const Palette = {
   bgRowFlagged: '#fff7f6',
   bgAccent: '#ffc629',
   bgInverse: '#101317',
+  bgPrimaryButton: '#101317',
+  bgDangerSolid: '#d2281e',
   bgCamera: '#0b0d10',
   borderDefault: '#d9d5cb',
   borderSubtle: '#e2ded4',
@@ -67,10 +115,13 @@ export const Palette = {
   borderStrong: '#101317',
   textPrimary: '#101317',
   textSecondary: '#2b3038',
-  textMuted: '#6b7280',
-  textSubtle: '#9ca3af',
+  textMuted: '#575e6b',
+  textSubtle: '#737a87',
   textAccent: '#ffc629',
+  textOnAccent: '#101317',
   textOnInverse: '#ffffff',
+  textOnPrimaryButton: '#ffffff',
+  textOnDanger: '#ffffff',
   textOnAccentMuted: '#3a2e00',
   textOnInverseMuted: '#b8bcc4',
   textInverseMuted: '#b8bcc4',
@@ -80,13 +131,61 @@ export const Palette = {
   backdrop: 'rgba(16, 19, 23, 0.45)',
   status: {
     info: { bg: '#e3ecfd', fg: '#1d5fe0' },
-    success: { bg: '#ddf3e6', fg: '#14864a' },
-    warning: { bg: '#fdefd9', fg: '#b45f06' },
+    success: { bg: '#ddf3e6', fg: '#0f703d' },
+    warning: { bg: '#fdefd9', fg: '#9a4e00' },
     neutral: { bg: '#eceae3', fg: '#2b3038' },
-    danger: { bg: '#fde4e1', fg: '#d2281e' },
+    danger: { bg: '#fde4e1', fg: '#be1e15' },
     inverse: { bg: '#101317', fg: '#ffffff' },
   },
-} as const;
+};
+
+export const DarkPalette: AppPalette = {
+  bgPage: '#09090B',
+  bgSurface: '#121215',
+  bgSubtle: '#1A1A1F',
+  bgMap: '#0F0F12',
+  bgRowFlagged: '#261114',
+  bgAccent: '#ffc629',
+  bgInverse: '#1F1F25',
+  bgPrimaryButton: '#FAFAFA',
+  bgDangerSolid: '#B91C1C',
+  bgCamera: '#050507',
+  borderDefault: '#27272E',
+  borderSubtle: '#1E1E24',
+  borderInput: '#52525E',
+  borderStrong: '#E4E4E7',
+  textPrimary: '#FAFAFA',
+  textSecondary: '#D4D4D8',
+  textMuted: '#A1A1AE',
+  textSubtle: '#848490',
+  textAccent: '#ffc629',
+  textOnAccent: '#09090B',
+  textOnInverse: '#FAFAFA',
+  textOnPrimaryButton: '#09090B',
+  textOnDanger: '#FFFFFF',
+  textOnAccentMuted: '#3A2E00',
+  textOnInverseMuted: '#A1A1AA',
+  textInverseMuted: '#A1A1AA',
+  textSuccessDetail: '#86EFAC',
+  dangerOverlay: 'rgba(9, 9, 11, 0.34)',
+  buttonBevel: 'rgba(0, 0, 0, 0.36)',
+  backdrop: 'rgba(5, 5, 7, 0.78)',
+  status: {
+    info: { bg: '#111E38', fg: '#60A5FA' },
+    success: { bg: '#0D261A', fg: '#4ADE80' },
+    warning: { bg: '#2B1D07', fg: '#FBBF24' },
+    neutral: { bg: '#2A2A33', fg: '#D4D4D8' },
+    danger: { bg: '#2F1215', fg: '#FF6B6B' },
+    inverse: { bg: '#24242B', fg: '#FAFAFA' },
+  },
+};
+
+export function getPalette(scheme: 'light' | 'dark'): AppPalette {
+  return scheme === 'dark' ? DarkPalette : LightPalette;
+}
+
+// Default static alias preserved for backward compatibility.
+export const Palette = LightPalette;
 
 // Family names match the keys loaded with useFonts in src/app/_layout.tsx.
 export const FontFamily = {

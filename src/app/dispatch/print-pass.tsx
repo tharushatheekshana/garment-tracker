@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { FieldLabel } from '@/components/form-field';
 import { ScreenHeader } from '@/components/screen-header';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
 
 const COPY_OPTIONS = [
@@ -23,6 +24,7 @@ const PRINTERS = [
 ] as const;
 
 export default function PrintThermalPassScreen() {
+  const styles = useThemedStyles(createStyles);
   const { bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const transfer = findDispatchTransfer(id);
@@ -73,14 +75,16 @@ export default function PrintThermalPassScreen() {
             </View>
 
             <View style={styles.receiptBox}>
-              <Image
-                source={require('@/assets/images/dispatch/qr-sample.svg')}
-                style={styles.miniQr}
-                contentFit="contain"
-              />
+              <View style={styles.qrBacking}>
+                <Image
+                  source={require('@/assets/images/dispatch/qr-sample.svg')}
+                  style={styles.miniQr}
+                  contentFit="contain"
+                />
+              </View>
               <View style={styles.receiptMeta}>
                 <Text style={styles.receiptId}>{transfer.id}</Text>
-                <Text style={styles.receiptRoute} numberOfLines={1}>
+                <Text style={styles.receiptRoute}>
                   Sewing → {transfer.destinationShort}
                 </Text>
                 <Text style={styles.receiptLine}>
@@ -168,7 +172,7 @@ export default function PrintThermalPassScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -182,8 +186,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   printerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -197,8 +201,8 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 10,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   printerGlyph: {
     fontSize: 20,
@@ -227,9 +231,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   previewHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   previewLabel: {
     fontFamily: FontFamily.body,
@@ -238,19 +242,24 @@ const styles = StyleSheet.create({
     color: Palette.textMuted,
   },
   receiptBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 14,
     backgroundColor: Palette.bgMap,
     borderWidth: 1,
-    borderStyle: 'dashed',
+    borderStyle: 'dashed' as const,
     borderColor: Palette.borderSubtle,
     borderRadius: 10,
     padding: 12,
   },
+  qrBacking: {
+    backgroundColor: '#ffffff',
+    padding: 6,
+    borderRadius: 8,
+  },
   miniQr: {
-    width: 88,
-    height: 88,
+    width: 82,
+    height: 82,
   },
   receiptMeta: {
     flex: 1,
@@ -282,8 +291,8 @@ const styles = StyleSheet.create({
     color: Palette.status.success.fg,
   },
   previewFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
   footerCaption: {
@@ -300,13 +309,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   copiesRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 10,
   },
   copyCard: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     paddingVertical: 12,
     paddingHorizontal: 8,
     borderRadius: 10,

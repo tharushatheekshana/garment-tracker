@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { FieldLabel, TextInputField } from '@/components/form-field';
 import { ScreenHeader } from '@/components/screen-header';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
 
 const REASONS = [
@@ -17,6 +18,7 @@ const REASONS = [
 ] as const;
 
 export default function CancelDispatchScreen() {
+  const styles = useThemedStyles(createStyles);
   const { bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const transfer = findDispatchTransfer(id ?? 'TRF-2610-0421');
@@ -88,7 +90,7 @@ export default function CancelDispatchScreen() {
             label="Note for supervisor (optional)"
             value={note}
             onChangeText={setNote}
-            placeholder="e.g. Recounted 580 pcs, issuing new pass..."
+            placeholder="e.g. Recounted 580 pcs, re-issuing"
           />
 
           <View style={styles.warningBanner}>
@@ -112,7 +114,7 @@ export default function CancelDispatchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -126,7 +128,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   hero: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingTop: 4,
     gap: 8,
   },
@@ -134,34 +136,34 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: Palette.status.danger.fg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: Palette.bgDangerSolid,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   dangerGlyph: {
     fontFamily: FontFamily.body,
     fontSize: 24,
-    color: Palette.textOnInverse,
+    color: Palette.textOnDanger,
   },
   heroTitle: {
     fontFamily: FontFamily.display,
     fontSize: 26,
     color: Palette.status.danger.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   heroSubtitle: {
     fontFamily: FontFamily.bodyRegular,
     fontSize: 13,
     color: Palette.textMuted,
-    textAlign: 'center',
+    textAlign: 'center' as const,
     paddingHorizontal: 8,
   },
   section: {
     gap: 8,
   },
   reasonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
     backgroundColor: Palette.bgSurface,
     borderWidth: 1,
@@ -182,18 +184,18 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Palette.borderDefault,
     backgroundColor: Palette.bgSurface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   radioActive: {
-    backgroundColor: Palette.status.danger.fg,
-    borderColor: Palette.status.danger.fg,
+    backgroundColor: Palette.bgDangerSolid,
+    borderColor: Palette.bgDangerSolid,
   },
   radioDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: Palette.bgSurface,
+    backgroundColor: Palette.textOnDanger,
   },
   reasonText: {
     flex: 1,

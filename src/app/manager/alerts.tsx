@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { OptionPickerModal, type PickerOption } from '@/components/option-picker-modal';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useRole } from '@/contexts/role-context';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import {
   type AlertBucket,
   BRANCH_FILTER_OPTIONS,
@@ -24,6 +25,8 @@ const BUCKET_TABS: readonly { id: AlertBucket; label: string }[] = [
 
 export default function ManagerAlertsScreen() {
   const { roleLabel } = useRole();
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [bucket, setBucket] = useState<AlertBucket>('open');
   const [branch, setBranch] = useState<PickerOption>(BRANCH_FILTER_OPTIONS[0]);
   const [filterVisible, setFilterVisible] = useState(false);
@@ -68,7 +71,11 @@ export default function ManagerAlertsScreen() {
             accessibilityRole="button"
             accessibilityLabel="Filter alerts by branch"
             style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
-            <Image source={require('@/assets/images/manager/filter.svg')} style={styles.filterIcon} />
+            <Image
+              source={require('@/assets/images/manager/filter.svg')}
+              style={styles.filterIcon}
+              tintColor={isDark ? palette.textPrimary : undefined}
+            />
           </Pressable>
         </View>
 
@@ -108,7 +115,7 @@ export default function ManagerAlertsScreen() {
           ) : (
             visibleAlerts.map((alert) => {
               const borderColor =
-                alert.severity === 'danger' ? Palette.status.danger.fg : Palette.status.warning.fg;
+                alert.severity === 'danger' ? palette.status.danger.fg : palette.status.warning.fg;
               const body = (
                 <>
                   <View style={styles.alertTop}>
@@ -203,14 +210,14 @@ export default function ManagerAlertsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -237,8 +244,8 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.6,
     borderColor: Palette.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   filterIcon: {
     width: 22,
@@ -248,8 +255,8 @@ const styles = StyleSheet.create({
     opacity: 0.82,
   },
   tabsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingHorizontal: 20,
   },
@@ -260,17 +267,17 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSubtle,
   },
   filterPillActive: {
-    backgroundColor: Palette.bgInverse,
+    backgroundColor: Palette.bgPrimaryButton,
   },
   filterPillText: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textSecondary,
   },
   filterPillTextActive: {
-    color: Palette.textOnInverse,
+    color: Palette.textOnPrimaryButton,
   },
   scroll: {
     flex: 1,
@@ -294,9 +301,9 @@ const styles = StyleSheet.create({
     opacity: 0.92,
   },
   alertTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
   timeAgo: {
@@ -323,7 +330,7 @@ const styles = StyleSheet.create({
     color: Palette.textMuted,
   },
   alertActions: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     paddingTop: 12,
   },
@@ -352,7 +359,7 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: Palette.backdrop,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     padding: 20,
   },
   callCard: {
@@ -367,7 +374,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   callName: {

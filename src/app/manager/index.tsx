@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 import {
   MANAGER_KPI_ROW_1,
   MANAGER_KPI_ROW_2,
@@ -12,6 +13,7 @@ import {
 } from '@/data/manager-data';
 
 export default function ManagerHomeScreen() {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.page}>
       <SafeAreaView edges={['top']} style={styles.page}>
@@ -133,7 +135,7 @@ export default function ManagerHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -144,8 +146,8 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   greeting: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     paddingHorizontal: 20,
   },
@@ -157,7 +159,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   heading: {
@@ -171,8 +173,8 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     backgroundColor: Palette.bgInverse,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   avatarText: {
     fontFamily: FontFamily.body,
@@ -180,8 +182,8 @@ const styles = StyleSheet.create({
     color: Palette.textAccent,
   },
   chips: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingHorizontal: 20,
   },
@@ -190,7 +192,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   kpiRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 10,
   },
   kpiCard: {
@@ -225,21 +227,21 @@ const styles = StyleSheet.create({
     color: Palette.status.danger.fg,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   sectionTitle: {
     fontFamily: FontFamily.display,
     fontSize: 19,
     letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textPrimary,
   },
   seeAll: {
     fontFamily: FontFamily.body,
     fontSize: 13,
-    textDecorationLine: 'underline',
+    textDecorationLine: 'underline' as const,
     color: Palette.textPrimary,
   },
 });

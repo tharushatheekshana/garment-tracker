@@ -2,13 +2,14 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { type KeypadKey, NumericKeypad } from '@/components/numeric-keypad';
 import { ScreenHeader } from '@/components/screen-header';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { findReceivingTransfer } from '@/data/receiving-transfers';
 import {
   getCachedReceivingShipment,
@@ -35,6 +36,8 @@ function formatTimeShort(date: Date): string {
 
 export default function ReceivePieceCountScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { statusBarStyle } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const liveShipment = getCachedReceivingShipment(id);
   const fallbackTransfer = findReceivingTransfer(id);
@@ -104,14 +107,17 @@ export default function ReceivePieceCountScreen() {
             pathname: '/receiving/receipt-confirmed',
             params: {
               id: response.shipment.id,
+              declared: String(response.shipment.declaredPieces),
               counted: String(response.shipment.receivedPieces ?? countedPieces),
               arrived: response.arrivedStamp,
               transitTime: response.transitTimeShort,
+              origin: response.shipment.originBranchName,
+              vehicle: response.shipment.vehiclePlate,
             },
           });
           return;
         } catch (error) {
-          if (error instanceof ApiClientError && !error.isNetworkError && error.status !== 401) {
+          if (error instanceof ApiClientError && !error.isNetworkError) {
             setSubmitError(error.message);
             return;
           }
@@ -124,8 +130,10 @@ export default function ReceivePieceCountScreen() {
         pathname: '/receiving/receipt-confirmed',
         params: {
           id: transferId,
+          declared: String(declaredPieces),
           counted: String(countedPieces),
           arrived: formatArrivalStamp(now),
+          vehicle: vehicleReg,
         },
       });
       return;
@@ -143,7 +151,7 @@ export default function ReceivePieceCountScreen() {
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={statusBarStyle} />
       <SafeAreaView edges={['top']} style={styles.page}>
         <ScreenHeader
           title="Receive Shipment"
@@ -225,7 +233,7 @@ export default function ReceivePieceCountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -240,9 +248,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   summaryCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     backgroundColor: Palette.bgSurface,
     borderWidth: 0.8,
     borderColor: Palette.borderDefault,
@@ -251,16 +259,16 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   summaryCol: {
-    alignItems: 'flex-start',
+    alignItems: 'flex-start' as const,
   },
   summaryColRight: {
-    alignItems: 'flex-end',
+    alignItems: 'flex-end' as const,
   },
   fieldLabel: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   summaryValue: {
@@ -269,10 +277,10 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   textRight: {
-    textAlign: 'right',
+    textAlign: 'right' as const,
   },
   textCenter: {
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   countSection: {
     paddingTop: 18,
@@ -285,9 +293,9 @@ const styles = StyleSheet.create({
     borderWidth: 2.4,
     borderColor: Palette.borderStrong,
     borderRadius: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     paddingHorizontal: 16,
   },
   countText: {
@@ -295,7 +303,7 @@ const styles = StyleSheet.create({
     fontSize: 64,
     letterSpacing: 2,
     color: Palette.textPrimary,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   cursorWrap: {
     paddingLeft: 6,
@@ -303,14 +311,14 @@ const styles = StyleSheet.create({
   cursor: {
     width: 3,
     height: 56,
-    backgroundColor: Palette.bgInverse,
+    backgroundColor: Palette.textPrimary,
   },
   varianceRow: {
     paddingTop: 10,
     minHeight: 29,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 6,
   },
   warningIcon: {
@@ -321,19 +329,19 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Palette.status.danger.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   varianceSuccess: {
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Palette.status.success.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   varianceNeutral: {
     fontFamily: FontFamily.bodySemiBold,
     fontSize: 15,
     color: Palette.textMuted,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   keypadWrap: {
     paddingTop: 16,

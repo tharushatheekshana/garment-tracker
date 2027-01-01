@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { type ChipStatus, StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 
 type Props = {
   id: string;
@@ -24,6 +25,8 @@ export function ShipmentRowCard({
   compact,
   onPress,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
+
   const content = (
     <>
       <View style={styles.text}>
@@ -49,10 +52,10 @@ export function ShipmentRowCard({
   return <View style={[styles.card, compact && styles.compact]}>{content}</View>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     padding: 14,
     backgroundColor: Palette.bgSurface,

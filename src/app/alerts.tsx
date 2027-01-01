@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import {
   OFFICER_ALERTS,
   type OfficerAlert,
@@ -13,6 +14,8 @@ import {
 } from '@/data/officer-alerts';
 
 export default function OfficerAlertsScreen() {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [filter, setFilter] = useState<OfficerAlertFilter>('all');
   const [readIds, setReadIds] = useState<Record<string, boolean>>({});
   const [callTarget, setCallTarget] = useState<OfficerAlert | null>(null);
@@ -102,7 +105,7 @@ export default function OfficerAlertsScreen() {
             </View>
           ) : (
             visibleAlerts.map((alert) => {
-              const borderColor = Palette.status[alert.status].fg;
+              const borderColor = palette.status[alert.status].fg;
               const body = (
                 <>
                   <View style={styles.alertTop}>
@@ -188,15 +191,15 @@ export default function OfficerAlertsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -218,8 +221,8 @@ const styles = StyleSheet.create({
     color: Palette.textMuted,
   },
   tabsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     paddingHorizontal: 20,
   },
@@ -230,17 +233,17 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSubtle,
   },
   filterPillActive: {
-    backgroundColor: Palette.bgInverse,
+    backgroundColor: Palette.bgPrimaryButton,
   },
   filterPillText: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textSecondary,
   },
   filterPillTextActive: {
-    color: Palette.textOnInverse,
+    color: Palette.textOnPrimaryButton,
   },
   pressed: {
     opacity: 0.82,
@@ -251,7 +254,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: 16,
     paddingHorizontal: 20,
-    paddingBottom: 20,
+    paddingBottom: 40,
     gap: 12,
   },
   alertCard: {
@@ -267,9 +270,9 @@ const styles = StyleSheet.create({
     opacity: 0.92,
   },
   alertTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
   timeAgo: {
@@ -296,13 +299,14 @@ const styles = StyleSheet.create({
     color: Palette.textMuted,
   },
   alertActions: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     paddingTop: 12,
   },
   alertActionButton: {
     flex: 1,
     width: undefined,
+    paddingHorizontal: 8,
   },
   emptyCard: {
     backgroundColor: Palette.bgSurface,
@@ -325,7 +329,7 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: Palette.backdrop,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     padding: 20,
   },
   callCard: {
@@ -340,7 +344,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   callName: {

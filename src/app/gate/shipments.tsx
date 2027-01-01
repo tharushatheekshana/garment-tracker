@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { FeaturedShipment } from '@/components/gate/featured-shipment';
-import { GateScreen, gateStyles, Notice } from '@/components/gate/screen';
+import { GateScreen, Notice, useGateStyles } from '@/components/gate/screen';
 import { ShipmentRowCard } from '@/components/shipment-row-card';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { shipmentSamples } from '@/data/gate-samples';
 import { gateApi } from '@/services/gate-api';
 import type { Shipment, ShipmentList } from '@/types/gate';
@@ -16,6 +17,9 @@ let cachedShipments: ShipmentList | null = null;
 
 export default function ShipmentsScreen() {
   const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const gateStyles = useGateStyles();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [data, setData] = useState<ShipmentList | null>(() => cachedShipments);
@@ -81,6 +85,7 @@ export default function ShipmentsScreen() {
           <Image
             source={require('@/assets/images/gate/search.svg')}
             style={{ width: 22, height: 22 }}
+            tintColor={isDark ? palette.textPrimary : undefined}
           />
         </Pressable>
       </View>
@@ -93,7 +98,7 @@ export default function ShipmentsScreen() {
               onChangeText={setQuery}
               accessibilityLabel="Search by transfer ID, route, or vehicle"
               placeholder="Transfer ID, route, or vehicle"
-              placeholderTextColor={Palette.textMuted}
+              placeholderTextColor={palette.textMuted}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
@@ -114,11 +119,11 @@ export default function ShipmentsScreen() {
           {stats.map((stat) => (
             <View
               key={stat.label}
-              style={[styles.stat, { backgroundColor: Palette.status[stat.status].bg }]}>
-              <Text style={[styles.statLabel, { color: Palette.status[stat.status].fg }]}>
+              style={[styles.stat, { backgroundColor: palette.status[stat.status].bg }]}>
+              <Text style={[styles.statLabel, { color: palette.status[stat.status].fg }]}>
                 {stat.label}
               </Text>
-              <Text style={[styles.statValue, { color: Palette.status[stat.status].fg }]}>
+              <Text style={[styles.statValue, { color: palette.status[stat.status].fg }]}>
                 {stat.value}
               </Text>
             </View>
@@ -176,13 +181,13 @@ export default function ShipmentsScreen() {
     </GateScreen>
   );
 }
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   header: {
     paddingHorizontal: 20,
     paddingTop: 8,
     paddingBottom: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
   },
   titleGroup: { flex: 1 },
@@ -206,23 +211,23 @@ const styles = StyleSheet.create({
     borderColor: Palette.borderStrong,
     backgroundColor: Palette.bgSurface,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, minHeight: 66, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14 },
+  stats: { flexDirection: 'row' as const, gap: 8 },
+  stat: { flex: 1, minHeight: 70, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14 },
   statLabel: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     lineHeight: 15,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
   },
-  statValue: { fontFamily: FontFamily.display, fontSize: 30, lineHeight: 30 },
+  statValue: { fontFamily: FontFamily.display, fontSize: 30, lineHeight: 34 },
   list: { gap: 10, paddingTop: 4 },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   searchInput: { flex: 1, minWidth: 0 },
-  clear: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 6 },
+  clear: { minHeight: 48, justifyContent: 'center' as const, paddingHorizontal: 6 },
   empty: { paddingVertical: 24, gap: 8 },
   emptyTitle: { fontFamily: FontFamily.display, fontSize: 24, color: Palette.textPrimary },
 });

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, Text, type ViewStyle } from 'react-native';
 
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useThemedStyles } from '@/contexts/theme-context';
 
 export type ActionButtonVariant = 'accent' | 'primary' | 'outline' | 'danger';
 export type ActionButtonSize = 'large' | 'medium';
@@ -25,6 +26,8 @@ export function ActionButton({
   disabled = false,
   style,
 }: ActionButtonProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       onPress={onPress}
@@ -40,7 +43,7 @@ export function ActionButton({
         variant === 'outline' && styles.outline,
         variant === 'danger' && styles.danger,
         pressed && !disabled && styles.pressed,
-        disabled && styles.disabled,
+        disabled && (variant === 'primary' ? styles.primaryDisabled : styles.disabled),
         style,
       ]}>
       {leadingIcon}
@@ -48,29 +51,34 @@ export function ActionButton({
         style={[
           styles.label,
           size === 'medium' && styles.labelMedium,
-          (variant === 'primary' || variant === 'danger') && styles.labelOnInverse,
+          variant === 'accent' && styles.labelOnAccent,
+          variant === 'primary' && styles.labelOnPrimary,
+          variant === 'danger' && styles.labelOnDanger,
+          disabled && variant === 'primary' && styles.labelPrimaryDisabled,
         ]}
-        numberOfLines={1}>
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette, isDark: boolean) => ({
   button: {
     height: 64,
-    width: '100%',
+    width: '100%' as const,
     borderRadius: 14,
     paddingHorizontal: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 10,
   },
   medium: {
     height: 48,
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
     gap: 8,
   },
   accent: {
@@ -78,7 +86,7 @@ const styles = StyleSheet.create({
     boxShadow: `inset 0 -4px 0 0 ${Palette.buttonBevel}`,
   },
   primary: {
-    backgroundColor: Palette.bgInverse,
+    backgroundColor: Palette.bgPrimaryButton,
   },
   outline: {
     backgroundColor: Palette.bgSurface,
@@ -86,25 +94,38 @@ const styles = StyleSheet.create({
     borderColor: Palette.borderStrong,
   },
   danger: {
-    backgroundColor: Palette.status.danger.fg,
+    backgroundColor: Palette.bgDangerSolid,
   },
   pressed: {
     opacity: 0.88,
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.62,
+  },
+  primaryDisabled: {
+    backgroundColor: isDark ? '#27272E' : '#D4D0C7',
   },
   label: {
     fontFamily: FontFamily.display,
     fontSize: 20,
     letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textPrimary,
   },
   labelMedium: {
-    fontSize: 16,
+    fontSize: 15,
+    letterSpacing: 0.6,
   },
-  labelOnInverse: {
-    color: Palette.textOnInverse,
+  labelOnAccent: {
+    color: Palette.textOnAccent,
+  },
+  labelOnPrimary: {
+    color: Palette.textOnPrimaryButton,
+  },
+  labelPrimaryDisabled: {
+    color: isDark ? '#A1A1AE' : '#4B5059',
+  },
+  labelOnDanger: {
+    color: Palette.textOnDanger,
   },
 });

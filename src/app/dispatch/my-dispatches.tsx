@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ShipmentRowCard } from '@/components/shipment-row-card';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { DISPATCH_TRANSFERS } from '@/data/dispatch-transfers';
 
 type FilterKey = 'all' | 'at_gate' | 'flagged';
@@ -16,6 +17,8 @@ const FILTERS: readonly { key: FilterKey; label: string }[] = [
 ];
 
 export default function MyDispatchesScreen() {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [query, setQuery] = useState('');
 
@@ -83,7 +86,7 @@ export default function MyDispatchesScreen() {
               value={query}
               onChangeText={setQuery}
               placeholder="Search transfer ID or vehicle"
-              placeholderTextColor={Palette.textMuted}
+              placeholderTextColor={palette.textMuted}
               autoCapitalize="characters"
               autoCorrect={false}
               style={styles.searchInput}
@@ -121,7 +124,7 @@ export default function MyDispatchesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -136,9 +139,9 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
   },
   headerText: {
@@ -157,8 +160,8 @@ const styles = StyleSheet.create({
     color: Palette.textMuted,
   },
   queuePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 6,
     backgroundColor: Palette.status.warning.bg,
     borderRadius: 999,
@@ -175,13 +178,13 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.status.warning.fg,
   },
   filters: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
-    flexWrap: 'wrap',
+    flexWrap: 'wrap' as const,
   },
   filterChip: {
     backgroundColor: Palette.bgSubtle,
@@ -190,22 +193,22 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   filterChipActive: {
-    backgroundColor: Palette.bgInverse,
+    backgroundColor: Palette.bgPrimaryButton,
   },
   filterText: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textSecondary,
   },
   filterTextActive: {
-    color: Palette.textOnInverse,
+    color: Palette.textOnPrimaryButton,
   },
   searchBox: {
     height: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.5,
@@ -239,7 +242,7 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSurface,
     borderWidth: 1,
     borderColor: Palette.borderDefault,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: 4,
   },
   emptyTitle: {

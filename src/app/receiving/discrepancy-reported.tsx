@@ -1,18 +1,20 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import {
   DEFAULT_RECEIVING_TRANSFER,
   DISCREPANCY_REPORT_DEFAULTS,
   findReceivingTransfer,
   RECEIVING_OFFICER,
 } from '@/data/receiving-transfers';
+import { getCachedReceivingShipment } from '@/hooks/use-receiving-shipments';
 
 function firstParam(value?: string | string[]): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -20,8 +22,11 @@ function firstParam(value?: string | string[]): string | undefined {
 
 export default function DiscrepancyReportedScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { statusBarStyle } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{
     id?: string;
+    declared?: string;
     counted?: string;
     caseId?: string;
     loggedAt?: string;
@@ -29,17 +34,29 @@ export default function DiscrepancyReportedScreen() {
     holdBay?: string;
   }>();
 
+  const liveShipment = getCachedReceivingShipment(params.id);
   const transfer = findReceivingTransfer(params.id, DEFAULT_RECEIVING_TRANSFER);
+  const requestedId = firstParam(params.id)?.trim().toUpperCase();
+  const transferId = liveShipment?.id ?? requestedId ?? transfer.id;
+
+  const rawDeclared = firstParam(params.declared);
+  const parsedDeclared = rawDeclared ? Number.parseInt(rawDeclared, 10) : Number.NaN;
+  const declaredPieces = Number.isFinite(parsedDeclared)
+    ? parsedDeclared
+    : (liveShipment?.declaredPieces ?? transfer.declaredPieces);
+
   const rawCounted = firstParam(params.counted);
   const parsedCounted = rawCounted ? Number.parseInt(rawCounted, 10) : Number.NaN;
-  const countedPieces = Number.isFinite(parsedCounted) ? parsedCounted : transfer.initialCount;
+  const countedPieces = Number.isFinite(parsedCounted)
+    ? parsedCounted
+    : (liveShipment?.receivedPieces ?? transfer.initialCount);
 
   const caseId = firstParam(params.caseId)?.trim() || DISCREPANCY_REPORT_DEFAULTS.caseId;
   const loggedAt = firstParam(params.loggedAt)?.trim() || DISCREPANCY_REPORT_DEFAULTS.loggedAt;
   const remark = firstParam(params.remark)?.trim() || DISCREPANCY_REPORT_DEFAULTS.remark;
   const holdBay = firstParam(params.holdBay)?.trim() || DISCREPANCY_REPORT_DEFAULTS.holdBay;
 
-  const delta = countedPieces - transfer.declaredPieces;
+  const delta = countedPieces - declaredPieces;
   const statusLabel =
     delta < 0
       ? `Short \u2212${Math.abs(delta).toLocaleString('en-US')} pcs`
@@ -49,7 +66,7 @@ export default function DiscrepancyReportedScreen() {
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={statusBarStyle} />
       <SafeAreaView edges={['top']} style={styles.page}>
         <ScrollView
           style={styles.scroll}
@@ -66,7 +83,7 @@ export default function DiscrepancyReportedScreen() {
             </View>
             <Text style={styles.heading}>DISCREPANCY REPORTED</Text>
             <Text style={styles.subtitle}>
-              Case {caseId} opened for {transfer.id}. Logistics manager has been alerted.
+              Case {caseId} opened for {transferId}. Logistics manager has been alerted.
             </Text>
           </View>
 
@@ -74,7 +91,7 @@ export default function DiscrepancyReportedScreen() {
             <Text style={styles.varianceLabel}>PIECES COUNTED / DECLARED</Text>
             <Text style={styles.varianceValue}>
               {countedPieces.toLocaleString('en-US')} /{' '}
-              {transfer.declaredPieces.toLocaleString('en-US')}
+              {declaredPieces.toLocaleString('en-US')}
             </Text>
           </View>
 
@@ -130,6 +147,7 @@ function DetailRow({
   mono?: boolean;
   last?: boolean;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.detailRow, !last && styles.detailRowBorder]}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -140,7 +158,7 @@ function DetailRow({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -154,7 +172,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   resultHeader: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingTop: 24,
     paddingBottom: 6,
     gap: 10,
@@ -164,16 +182,16 @@ const styles = StyleSheet.create({
     height: 104,
     borderRadius: 52,
     backgroundColor: Palette.status.danger.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   badgeInner: {
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: Palette.status.danger.fg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: Palette.bgDangerSolid,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   badgeIcon: {
     width: 42,
@@ -184,13 +202,13 @@ const styles = StyleSheet.create({
     fontSize: 28,
     letterSpacing: 0.3,
     color: Palette.status.danger.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   subtitle: {
     fontFamily: FontFamily.bodyRegular,
     fontSize: 14,
     color: Palette.textSecondary,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   varianceCard: {
     backgroundColor: Palette.bgSurface,
@@ -199,22 +217,22 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: 2,
   },
   varianceLabel: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.status.danger.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   varianceValue: {
     fontFamily: FontFamily.display,
     fontSize: 40,
     color: Palette.status.danger.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   detailsCard: {
     backgroundColor: Palette.bgSurface,
@@ -226,9 +244,9 @@ const styles = StyleSheet.create({
   },
   detailRow: {
     height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
   },
   detailRowBorder: {
@@ -242,7 +260,7 @@ const styles = StyleSheet.create({
   },
   detailValue: {
     flexShrink: 1,
-    textAlign: 'right',
+    textAlign: 'right' as const,
     fontFamily: FontFamily.body,
     fontSize: 14,
     color: Palette.textPrimary,

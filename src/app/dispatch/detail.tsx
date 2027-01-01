@@ -1,18 +1,21 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'] as const;
 
 export default function DispatchDetailScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const transfer = findDispatchTransfer(id ?? 'TRF-2610-0421');
 
@@ -52,6 +55,7 @@ export default function DispatchDetailScreen() {
               <Image
                 source={require('@/assets/images/dispatch/arrow-right.svg')}
                 style={styles.routeArrow}
+                tintColor={isDark ? palette.textMuted : undefined}
               />
               <View style={styles.routeCol}>
                 <Text style={styles.caption}>TO</Text>
@@ -139,6 +143,7 @@ function DetailRow({
   mono?: boolean;
   last?: boolean;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.kvRow, !last && styles.kvRowBorder]}>
       <Text style={styles.kvLabel}>{label}</Text>
@@ -149,7 +154,7 @@ function DetailRow({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -171,9 +176,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   idRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
   transferId: {
@@ -186,8 +191,8 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.borderSubtle,
   },
   routeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
   },
   routeCol: {
@@ -202,7 +207,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 11,
     letterSpacing: 0.7,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   routeName: {
@@ -211,7 +216,7 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   specsRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 18,
   },
   specCompact: {
@@ -227,7 +232,7 @@ const styles = StyleSheet.create({
     color: Palette.textPrimary,
   },
   sizeGrid: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 6,
   },
   sizePill: {
@@ -235,7 +240,7 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.bgSubtle,
     borderRadius: 8,
     paddingVertical: 7,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: 1,
   },
   sizeLabel: {
@@ -258,9 +263,9 @@ const styles = StyleSheet.create({
   },
   kvRow: {
     height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
   },
   kvRowBorder: {
@@ -274,7 +279,7 @@ const styles = StyleSheet.create({
   },
   kvValue: {
     flex: 1,
-    textAlign: 'right',
+    textAlign: 'right' as const,
     fontFamily: FontFamily.body,
     fontSize: 14,
     color: Palette.textPrimary,
@@ -288,7 +293,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   secondaryRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 10,
   },
   halfButton: {

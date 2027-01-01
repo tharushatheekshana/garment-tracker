@@ -1,38 +1,68 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import {
   DEFAULT_CONFIRMED_TRANSFER,
   findReceivingTransfer,
   RECEIVING_OFFICER,
 } from '@/data/receiving-transfers';
+import { getCachedReceivingShipment } from '@/hooks/use-receiving-shipments';
 
 export default function ReceiptConfirmedScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { id, counted, arrived, transitTime } = useLocalSearchParams<{
+  const { statusBarStyle } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const { id, declared, counted, arrived, transitTime, origin, vehicle } = useLocalSearchParams<{
     id?: string;
+    declared?: string;
     counted?: string;
     arrived?: string;
     transitTime?: string;
+    origin?: string;
+    vehicle?: string;
   }>();
 
+  const liveShipment = getCachedReceivingShipment(id);
   const transfer = findReceivingTransfer(id, DEFAULT_CONFIRMED_TRANSFER);
+  const requestedId = (Array.isArray(id) ? id[0] : id)?.trim().toUpperCase();
+  const transferId = liveShipment?.id ?? requestedId ?? transfer.id;
+
+  const rawDeclared = Array.isArray(declared) ? declared[0] : declared;
+  const parsedDeclared = rawDeclared ? Number.parseInt(rawDeclared, 10) : Number.NaN;
+  const declaredPieces = Number.isFinite(parsedDeclared)
+    ? parsedDeclared
+    : (liveShipment?.declaredPieces ?? transfer.declaredPieces);
+
   const rawCounted = Array.isArray(counted) ? counted[0] : counted;
   const parsedCounted = rawCounted ? Number.parseInt(rawCounted, 10) : Number.NaN;
-  const countedPieces = Number.isFinite(parsedCounted) ? parsedCounted : transfer.declaredPieces;
-  const arrivedValue = (Array.isArray(arrived) ? arrived[0] : arrived) || transfer.arrivedDefault;
+  const countedPieces = Number.isFinite(parsedCounted) ? parsedCounted : declaredPieces;
+  const arrivedValue =
+    (Array.isArray(arrived) ? arrived[0] : arrived) ||
+    liveShipment?.arrivedStamp ||
+    transfer.arrivedDefault;
   const transitTimeValue =
-    (Array.isArray(transitTime) ? transitTime[0] : transitTime) || transfer.transitTimeShort;
+    (Array.isArray(transitTime) ? transitTime[0] : transitTime) ||
+    liveShipment?.transitTimeShort ||
+    transfer.transitTimeShort;
+  const originPlant =
+    (Array.isArray(origin) ? origin[0] : origin)?.trim() ||
+    liveShipment?.originBranchName ||
+    transfer.originPlant;
+  const vehicleReg =
+    (Array.isArray(vehicle) ? vehicle[0] : vehicle)?.trim() ||
+    liveShipment?.vehiclePlate ||
+    transfer.vehicleReg;
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={statusBarStyle} />
       <SafeAreaView edges={['top']} style={styles.page}>
         <ScrollView
           style={styles.scroll}
@@ -47,7 +77,7 @@ export default function ReceiptConfirmedScreen() {
             </View>
             <Text style={styles.heading}>RECEIVED · COUNT MATCHES</Text>
             <Text style={styles.subtitle}>
-              {transfer.id} has been marked received. No discrepancy.
+              {transferId} has been marked received. No discrepancy.
             </Text>
           </View>
 
@@ -55,7 +85,7 @@ export default function ReceiptConfirmedScreen() {
             <Text style={styles.countLabel}>Pieces counted / declared</Text>
             <Text style={styles.countValue}>
               {countedPieces.toLocaleString('en-US')} /{' '}
-              {transfer.declaredPieces.toLocaleString('en-US')}
+              {declaredPieces.toLocaleString('en-US')}
             </Text>
           </View>
 
@@ -67,8 +97,8 @@ export default function ReceiptConfirmedScreen() {
 
             <DetailRow label="Arrived" value={arrivedValue} />
             <DetailRow label="Transit time" value={transitTimeValue} />
-            <DetailRow label="From" value={transfer.originPlant} />
-            <DetailRow label="Vehicle" value={transfer.vehicleReg} mono last />
+            <DetailRow label="From" value={originPlant} />
+            <DetailRow label="Vehicle" value={vehicleReg} mono last />
           </View>
         </ScrollView>
 
@@ -105,6 +135,7 @@ function DetailRow({
   mono?: boolean;
   last?: boolean;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.detailRow, !last && styles.detailRowBorder]}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -115,7 +146,7 @@ function DetailRow({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -129,7 +160,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   result: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     paddingTop: 28,
     paddingBottom: 8,
     gap: 10,
@@ -137,9 +168,9 @@ const styles = StyleSheet.create({
   badgeSlot: {
     width: 104,
     height: 104,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'visible',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    overflow: 'visible' as const,
   },
   badgeImage: {
     width: 124,
@@ -150,13 +181,13 @@ const styles = StyleSheet.create({
     fontSize: 28,
     letterSpacing: 0.3,
     color: Palette.status.success.fg,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   subtitle: {
     fontFamily: FontFamily.bodyRegular,
     fontSize: 14,
     color: Palette.textSecondary,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   countCard: {
     backgroundColor: Palette.bgSurface,
@@ -165,14 +196,14 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: 2,
   },
   countLabel: {
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
   countValue: {
@@ -190,9 +221,9 @@ const styles = StyleSheet.create({
   },
   detailRow: {
     height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 12,
   },
   detailRowBorder: {

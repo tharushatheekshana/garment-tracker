@@ -1,17 +1,20 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { FieldLabel } from '@/components/form-field';
 import { ScreenHeader } from '@/components/screen-header';
 import { StatusChip } from '@/components/status-chip';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { findGateTransfer } from '@/data/gate-transfers';
 import { useGateQueue } from '@/hooks/use-gate-queue';
+import { gateApi } from '@/services/gate-api';
+import type { Shipment } from '@/types/gate';
 
 function createScanId() {
   return `scan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
@@ -19,6 +22,8 @@ function createScanId() {
 
 export default function EntryCheckScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { isDark, palette, statusBarStyle } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id, vehicle, token, seal } = useLocalSearchParams<{
     id?: string;
     vehicle?: string;
@@ -26,9 +31,40 @@ export default function EntryCheckScreen() {
     seal?: string;
   }>();
   const transfer = findGateTransfer(id);
-  const vehicleReg = (Array.isArray(vehicle) ? vehicle[0] : vehicle)?.trim() || transfer.vehicleReg;
+  const requestedId = (Array.isArray(id) ? id[0] : id)?.trim().toUpperCase() || transfer.id;
+  const [liveShipment, setLiveShipment] = useState<Shipment | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    gateApi
+      .shipments(requestedId)
+      .then((list) => {
+        if (!active) return;
+        const exact = list.shipments.find((item) => item.id.toUpperCase() === requestedId) ?? null;
+        setLiveShipment(exact);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [requestedId]);
+
+  const transferId = liveShipment?.id ?? requestedId;
+  const entryGateName = liveShipment?.entryGate || transfer.entryGateName;
+  const originShort = liveShipment?.from || transfer.originShort;
+  const destinationShort = liveShipment?.to || transfer.destinationShort;
+  const pieces = liveShipment?.pieces ?? transfer.pieces;
+  const bundles = liveShipment?.bundles ?? transfer.bundles;
+  const driverName = liveShipment?.driverName || transfer.driverName;
+  const vehicleReg =
+    (Array.isArray(vehicle) ? vehicle[0] : vehicle)?.trim() ||
+    liveShipment?.vehicle ||
+    transfer.vehicleReg;
   const passToken = (Array.isArray(token) ? token[0] : token)?.trim() || '';
-  const sealNumber = (Array.isArray(seal) ? seal[0] : seal)?.trim() || transfer.sealNumber;
+  const sealNumber =
+    (Array.isArray(seal) ? seal[0] : seal)?.trim() ||
+    liveShipment?.sealNumber ||
+    transfer.sealNumber;
   const queueState = useGateQueue();
 
   // Initial state matches the Figma design: vehicle pre-verified, driver & seal check pending.
@@ -57,7 +93,7 @@ export default function EntryCheckScreen() {
     if (!passToken) {
       router.replace({
         pathname: '/receiving/piece-count',
-        params: { id: transfer.id },
+        params: { id: transferId },
       });
       return;
     }
@@ -74,10 +110,10 @@ export default function EntryCheckScreen() {
         mode: 'entry',
         sealNumber,
         sealIntact: driverSealChecked,
-        gate: transfer.entryGateName,
-        transferId: transfer.id,
+        gate: entryGateName,
+        transferId,
         kind: 'Entry',
-        quantity: `${transfer.pieces.toLocaleString('en-US')} pcs`,
+        quantity: `${pieces.toLocaleString('en-US')} pcs`,
         status: 'pending',
       });
       await queueState.queue.retry();
@@ -109,9 +145,9 @@ export default function EntryCheckScreen() {
 
   return (
     <View style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style={statusBarStyle} />
       <SafeAreaView edges={['top']} style={styles.page}>
-        <ScreenHeader title="Entry Check" subtitle={transfer.entryGateName} onBack={handleBack} />
+        <ScreenHeader title="Entry Check" subtitle={entryGateName} onBack={handleBack} />
 
         <ScrollView
           style={styles.scroll}
@@ -122,6 +158,7 @@ export default function EntryCheckScreen() {
               <Image
                 source={require('@/assets/images/gate/check-white.svg')}
                 style={styles.validIcon}
+                tintColor={isDark ? palette.textOnAccent : undefined}
               />
             </View>
             <View style={styles.validText}>
@@ -132,19 +169,20 @@ export default function EntryCheckScreen() {
 
           <View style={styles.passCard}>
             <View style={styles.passHeader}>
-              <Text style={styles.passId}>{transfer.id}</Text>
+              <Text style={styles.passId}>{transferId}</Text>
               <StatusChip label="In transit" status="info" dot />
             </View>
 
             <View style={styles.divider} />
 
             <View style={styles.routeRow}>
-              <Text style={styles.routePlace}>{transfer.originShort}</Text>
+              <Text style={styles.routePlace}>{originShort}</Text>
               <Image
                 source={require('@/assets/images/gate/arrow-right.svg')}
                 style={styles.routeArrow}
+                tintColor={isDark ? palette.textMuted : undefined}
               />
-              <Text style={styles.routePlace}>{transfer.destinationShort}</Text>
+              <Text style={styles.routePlace}>{destinationShort}</Text>
             </View>
 
             <View style={styles.divider} />
@@ -152,11 +190,11 @@ export default function EntryCheckScreen() {
             <View style={styles.metricsRow}>
               <View style={styles.metricCol}>
                 <FieldLabel>Declared pieces</FieldLabel>
-                <Text style={styles.metricValue}>{transfer.pieces.toLocaleString('en-US')}</Text>
+                <Text style={styles.metricValue}>{pieces.toLocaleString('en-US')}</Text>
               </View>
               <View style={styles.metricCol}>
                 <FieldLabel>Bundles</FieldLabel>
-                <Text style={styles.metricValue}>{transfer.bundles}</Text>
+                <Text style={styles.metricValue}>{bundles}</Text>
               </View>
             </View>
           </View>
@@ -194,12 +232,12 @@ export default function EntryCheckScreen() {
               }}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: driverSealChecked }}
-              accessibilityLabel={`Confirm driver and seal check for ${transfer.driverName}, Seal #${sealNumber}`}
+              accessibilityLabel={`Confirm driver and seal check for ${driverName}, Seal #${sealNumber}`}
               style={({ pressed }) => [styles.checkCard, pressed && styles.pressed]}>
               <View style={styles.checkCardText}>
                 <FieldLabel>Driver &amp; seal check</FieldLabel>
                 <Text style={styles.driverValue}>
-                  {transfer.driverName} · Seal #{sealNumber}
+                  {driverName} · Seal #{sealNumber}
                 </Text>
               </View>
               <View style={[styles.checkbox, driverSealChecked && styles.checkboxChecked]}>
@@ -218,7 +256,11 @@ export default function EntryCheckScreen() {
 
         <View style={[styles.footer, { paddingBottom: Math.max(bottom, 40) }]}>
           <View style={styles.stampRow}>
-            <Image source={require('@/assets/images/gate/clock.svg')} style={styles.clockIcon} />
+            <Image
+              source={require('@/assets/images/gate/clock.svg')}
+              style={styles.clockIcon}
+              tintColor={isDark ? palette.textMuted : undefined}
+            />
             <Text style={styles.stampText}>Arrival stamped · notifies Receiving Bay</Text>
           </View>
           <ActionButton
@@ -233,7 +275,7 @@ export default function EntryCheckScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -246,8 +288,8 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   validBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     backgroundColor: Palette.status.info.bg,
     borderWidth: 1.6,
@@ -261,8 +303,8 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     backgroundColor: Palette.status.info.fg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   validIcon: {
     width: 24,
@@ -290,9 +332,9 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   passHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
   passId: {
@@ -306,8 +348,8 @@ const styles = StyleSheet.create({
     marginVertical: 12,
   },
   routeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
   },
   routePlace: {
@@ -321,7 +363,7 @@ const styles = StyleSheet.create({
     height: 20,
   },
   metricsRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 12,
   },
   metricCol: {
@@ -330,7 +372,7 @@ const styles = StyleSheet.create({
   metricValue: {
     fontFamily: FontFamily.display,
     fontSize: 36,
-    lineHeight: 36,
+    lineHeight: 40,
     color: Palette.textPrimary,
   },
   checklistSection: {
@@ -338,8 +380,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   checkCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
     backgroundColor: Palette.bgSurface,
     borderWidth: 0.8,
@@ -371,8 +413,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1.6,
     borderColor: Palette.borderInput,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   checkboxChecked: {
     backgroundColor: Palette.bgInverse,
@@ -394,9 +436,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   stampRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 6,
   },
   clockIcon: {

@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { FieldLabel, SelectField } from '@/components/form-field';
 import { OptionPickerModal, type PickerOption } from '@/components/option-picker-modal';
 import { ScreenHeader } from '@/components/screen-header';
-import { FontFamily, Palette } from '@/constants/theme';
+import { type AppPalette, FontFamily } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import {
   ASSIGNEE_OPTIONS,
   findDiscrepancyCase,
@@ -19,6 +20,8 @@ type OutcomeType = 'resolved' | 'escalated' | null;
 
 export default function InvestigateDiscrepancyScreen() {
   const { bottom } = useSafeAreaInsets();
+  const { isDark, palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const discrepancy = findDiscrepancyCase(id);
 
@@ -75,18 +78,24 @@ export default function InvestigateDiscrepancyScreen() {
           <FieldLabel>Chain of custody</FieldLabel>
 
           <View style={styles.timelineCard}>
-            {discrepancy.timeline.map((step) => {
+            {discrepancy.timeline.map((step, index) => {
               const isDanger = step.state === 'danger-end';
+              const isLast = index === discrepancy.timeline.length - 1;
               return (
                 <View key={step.title} style={styles.timelineRow}>
-                  <Image
-                    source={
-                      isDanger
-                        ? require('@/assets/images/manager/rail-danger-end.svg')
-                        : require('@/assets/images/manager/rail-done.svg')
-                    }
-                    style={isDanger ? styles.railEnd : styles.railLine}
-                  />
+                  <View style={styles.timelineRail}>
+                    <View
+                      style={[
+                        styles.timelineDot,
+                        {
+                          backgroundColor: isDanger
+                            ? palette.status.danger.fg
+                            : palette.textPrimary,
+                        },
+                      ]}
+                    />
+                    {!isLast && <View style={styles.timelineLine} />}
+                  </View>
                   <View style={styles.timelineText}>
                     <Text
                       style={[styles.timelineTitle, isDanger && styles.timelineTitleDanger]}
@@ -135,6 +144,7 @@ export default function InvestigateDiscrepancyScreen() {
               <Image
                 source={require('@/assets/images/dispatch/person.svg')}
                 style={styles.personIcon}
+                tintColor={isDark ? palette.textMuted : undefined}
               />
             }
           />
@@ -193,7 +203,7 @@ export default function InvestigateDiscrepancyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Palette: AppPalette) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -207,7 +217,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   summaryBanner: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     backgroundColor: Palette.status.danger.bg,
     borderWidth: 1.5,
@@ -224,7 +234,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.status.danger.fg,
   },
   summaryValue: {
@@ -242,17 +252,23 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   timelineRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: 'row' as const,
+    alignItems: 'flex-start' as const,
     gap: 12,
   },
-  railLine: {
-    width: 14,
-    height: 49,
+  timelineRail: {
+    alignItems: 'center' as const,
+    paddingTop: 3,
   },
-  railEnd: {
+  timelineDot: {
     width: 14,
-    height: 17,
+    height: 14,
+    borderRadius: 7,
+  },
+  timelineLine: {
+    width: 2,
+    height: 34,
+    backgroundColor: Palette.borderDefault,
   },
   timelineText: {
     flex: 1,
@@ -272,22 +288,22 @@ const styles = StyleSheet.create({
     color: Palette.textMuted,
   },
   causeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: 8,
   },
   causeChip: {
     height: 32,
     paddingHorizontal: 14,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     borderRadius: 999,
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.5,
     borderColor: Palette.borderDefault,
   },
   causeChipSelected: {
-    backgroundColor: Palette.bgInverse,
-    borderColor: Palette.bgInverse,
+    backgroundColor: Palette.bgPrimaryButton,
+    borderColor: Palette.bgPrimaryButton,
   },
   pressed: {
     opacity: 0.82,
@@ -296,11 +312,11 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textSecondary,
   },
   causeChipTextSelected: {
-    color: Palette.textOnInverse,
+    color: Palette.textOnPrimaryButton,
   },
   personIcon: {
     width: 20,
@@ -314,7 +330,7 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: Palette.backdrop,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     padding: 20,
   },
   outcomeCard: {
@@ -333,7 +349,7 @@ const styles = StyleSheet.create({
   outcomeHeading: {
     fontFamily: FontFamily.display,
     fontSize: 26,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
     color: Palette.textPrimary,
   },
   outcomeBody: {
