@@ -9,6 +9,8 @@ import {
   ROLE_PROFILES,
   SIGN_IN_BRANCH_OPTIONS,
 } from '@/data/account';
+import { loadAuthToken, profileApi } from '@/services/api-client';
+import type { ProfilePatchRequest } from '@/types/backend';
 
 const STORAGE_KEY = 'trendypass.account.v2';
 
@@ -36,6 +38,16 @@ function emit(next: StoredAccountState) {
   memoryState = next;
   listeners.forEach((listener) => listener());
   void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+}
+
+async function syncProfilePatch(patch: ProfilePatchRequest): Promise<void> {
+  try {
+    const token = await loadAuthToken();
+    if (!token) return;
+    await profileApi.update(patch);
+  } catch {
+    // Keep optimistic local preference change when offline or in static preview.
+  }
 }
 
 export async function saveAccountState(patch: Partial<StoredAccountState>) {
@@ -101,10 +113,13 @@ export function useAccountPreferences(role: AppRole = 'gate') {
 
   const setLanguage = useCallback((option: PickerOption) => {
     emit({ ...memoryState, languageId: option.id });
+    void syncProfilePatch({ languageId: option.id });
   }, []);
 
   const toggleScanSound = useCallback(() => {
-    emit({ ...memoryState, scanSoundEnabled: !memoryState.scanSoundEnabled });
+    const nextEnabled = !memoryState.scanSoundEnabled;
+    emit({ ...memoryState, scanSoundEnabled: nextEnabled });
+    void syncProfilePatch({ scanSoundEnabled: nextEnabled });
   }, []);
 
   const updateSignIn = useCallback(

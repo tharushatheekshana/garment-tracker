@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -18,12 +18,13 @@ import { SelectField, TextInputField } from '@/components/form-field';
 import { OptionPickerModal, type PickerOption } from '@/components/option-picker-modal';
 import { FontFamily, Palette } from '@/constants/theme';
 import { useRole } from '@/contexts/role-context';
-import { SIGN_IN_BRANCH_OPTIONS } from '@/data/account';
-import { useAccountPreferences } from '@/hooks/use-account-preferences';
+import { ROLE_PROFILES, SIGN_IN_BRANCH_OPTIONS } from '@/data/account';
+import { saveAccountState, useAccountPreferences } from '@/hooks/use-account-preferences';
+import { ApiClientError, authApi, branchesApi } from '@/services/api-client';
 
 export default function SignInScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { role } = useRole();
+  const { role, setRole } = useRole();
   const {
     profile,
     employeeId: initialEmployeeId,
@@ -34,12 +35,33 @@ export default function SignInScreen() {
   const [employeeId, setEmployeeId] = useState(initialEmployeeId);
   const [password, setPassword] = useState('TRD#pass26');
   const [showPassword, setShowPassword] = useState(false);
+  const [branchOptions, setBranchOptions] = useState<readonly PickerOption[]>(SIGN_IN_BRANCH_OPTIONS);
   const [branch, setBranch] = useState<PickerOption>(initialBranch);
   const [branchPickerOpen, setBranchPickerOpen] = useState(false);
   const [forgotHint, setForgotHint] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSignIn = () => {
+  useEffect(() => {
+    let active = true;
+    void branchesApi
+      .list()
+      .then(({ branches }) => {
+        if (!active || branches.length === 0) return;
+        const nextOptions = branches.map((item) => ({ id: item.id, label: item.name }));
+        setBranchOptions(nextOptions);
+        setBranch((current) => nextOptions.find((item) => item.id === current.id) ?? nextOptions[0]);
+      })
+      .catch(() => {
+        // Offline or static preview: keep bundled SIGN_IN_BRANCH_OPTIONS.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSignIn = async () => {
+    if (submitting) return;
     const trimmedId = employeeId.trim();
     if (!trimmedId) {
       setError('Enter your Employee ID to sign in.');
@@ -50,8 +72,34 @@ export default function SignInScreen() {
       return;
     }
     setError(null);
-    updateSignIn(trimmedId, branch, role);
-    router.replace(profile.homeRoute);
+    setSubmitting(true);
+    try {
+      const response = await authApi.login({
+        employeeId: trimmedId,
+        password,
+        branchId: branch.id,
+        deviceLabel: `TrendyPass ${Platform.OS}`,
+      });
+      const matchedBranch =
+        branchOptions.find((item) => item.id === response.user.branchId) ?? branch;
+      setRole(response.user.role);
+      updateSignIn(response.user.employeeId, matchedBranch, response.user.role);
+      void saveAccountState({
+        languageId: response.user.languageId,
+        scanSoundEnabled: response.user.scanSoundEnabled,
+      });
+      router.replace(ROLE_PROFILES[response.user.role].homeRoute);
+    } catch (err) {
+      if (err instanceof ApiClientError && !err.isNetworkError && err.status >= 400 && err.status < 500) {
+        setError(err.message);
+        return;
+      }
+      // Graceful offline/static-preview fallback when the API host is unreachable.
+      updateSignIn(trimmedId, branch, role);
+      router.replace(profile.homeRoute);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -110,7 +158,7 @@ export default function SignInScreen() {
               autoCorrect={false}
               textContentType="password"
               returnKeyType="done"
-              onSubmitEditing={handleSignIn}
+              onSubmitEditing={() => void handleSignIn()}
               containerStyle={styles.field}
               trailing={
                 <Pressable
@@ -163,7 +211,12 @@ export default function SignInScreen() {
             )}
 
             <View style={[styles.footer, { paddingBottom: Math.max(bottom, 44) }]}>
-              <ActionButton variant="primary" label="Sign in" onPress={handleSignIn} />
+              <ActionButton
+                variant="primary"
+                label={submitting ? 'Signing in…' : 'Sign in'}
+                disabled={submitting}
+                onPress={() => void handleSignIn()}
+              />
               <View style={styles.securityRow}>
                 <Image
                   source={require('@/assets/images/account/lock.svg')}
@@ -179,7 +232,7 @@ export default function SignInScreen() {
       <OptionPickerModal
         visible={branchPickerOpen}
         title="Signing in at"
-        options={SIGN_IN_BRANCH_OPTIONS}
+        options={branchOptions}
         selectedId={branch.id}
         onSelect={setBranch}
         onClose={() => setBranchPickerOpen(false)}
