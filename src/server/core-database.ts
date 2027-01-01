@@ -139,8 +139,10 @@ function mapAuditRow(row: Record<string, unknown>): AuditEvent {
 export class CoreDatabase {
   private db: DatabaseSync;
   private ownsConnection: boolean;
+  readonly seedSampleData: boolean;
 
   constructor(pathOrDb: string | DatabaseSync, seed = true) {
+    this.seedSampleData = seed;
     if (typeof pathOrDb === 'string') {
       if (pathOrDb !== ':memory:') mkdirSync(dirname(pathOrDb), { recursive: true });
       this.db = new DatabaseSync(pathOrDb);
@@ -152,8 +154,9 @@ export class CoreDatabase {
 
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
     this.migrate();
+    this.seedBaselineMasterData();
     if (seed) {
-      this.seedIfEmpty();
+      this.seedDemoOperationalData();
     }
   }
 
@@ -334,7 +337,11 @@ export class CoreDatabase {
       .run('core-schema-version', String(CORE_SCHEMA_VERSION));
   }
 
-  private seedIfEmpty() {
+  /**
+   * Seeds essential reference tables (branches, officer accounts, styles, vehicles, drivers)
+   * on an empty database so authentication and operational flows work even with demo data disabled.
+   */
+  private seedBaselineMasterData() {
     const existingBranch = this.db.prepare('SELECT id FROM branches LIMIT 1').get();
     if (existingBranch) return;
 
@@ -396,6 +403,7 @@ export class CoreDatabase {
         ['veh-7810', 'WP NB-7810', 'Light Van', 1200],
         ['veh-8890', 'LH-8890', 'Light Van', 1200],
         ['veh-1123', 'WP CAB-1123', 'Box Truck', 2000],
+        ['veh-2290', 'WP LH-2290', 'Box Truck', 2200],
       ] as const;
       for (const v of vehicles) insertVehicle.run(v[0], v[1], v[2], v[3]);
 
@@ -411,6 +419,27 @@ export class CoreDatabase {
       ] as const;
       for (const d of drivers) insertDriver.run(d[0], d[1], d[2], d[3]);
 
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  /**
+   * Seeds sample shipments, discrepancy, and audit events ONLY when sample/demo data is enabled.
+   */
+  private seedDemoOperationalData() {
+    const alreadySeeded = this.db
+      .prepare("SELECT value FROM meta WHERE key = 'core-demo-seed-v1'")
+      .get();
+    if (alreadySeeded) return;
+    const existingShipment = this.db.prepare('SELECT id FROM shipment_records LIMIT 1').get();
+    if (existingShipment) return;
+
+    const now = new Date().toISOString();
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
       const insertShipment = this.db.prepare(`
         INSERT OR IGNORE INTO shipment_records (
           id, origin_branch_id, destination_branch_id, style_id, vehicle_id, driver_id, created_by,
@@ -473,6 +502,9 @@ export class CoreDatabase {
           'awaiting-exit', 'in-transit', 'Gate exit · WP LB-4521', JSON.stringify({ gate: 'Main Gate · Sewing Plant' }), departed0418,
         );
 
+      this.db
+        .prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('core-demo-seed-v1', ?)")
+        .run(now);
       this.db.exec('COMMIT');
     } catch (error) {
       this.db.exec('ROLLBACK');
@@ -869,7 +901,10 @@ export class CoreDatabase {
   }
 
   private computeRoleStats(user: AuthUser): ProfileResponse['stats'] {
-    // Combine live counts from normalized shipment_records / discrepancies with gate summary defaults.
+    const todayPrefix = new Date().toISOString().slice(0, 10);
+    const weekAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const monthAgoIso = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
     const counts = this.db
       .prepare(`
         SELECT
@@ -877,10 +912,13 @@ export class CoreDatabase {
           SUM(CASE WHEN status = 'arrived' THEN 1 ELSE 0 END) AS arrived,
           SUM(CASE WHEN status = 'received' THEN 1 ELSE 0 END) AS received,
           SUM(CASE WHEN status = 'flagged' THEN 1 ELSE 0 END) AS flagged,
+          SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS created_month,
+          SUM(CASE WHEN substr(created_at, 1, 10) = ? THEN 1 ELSE 0 END) AS created_today,
           COUNT(*) AS total
         FROM shipment_records
+        WHERE status != 'voided'
       `)
-      .get() as Record<string, unknown> | undefined;
+      .get(monthAgoIso, todayPrefix) as Record<string, unknown> | undefined;
 
     const openDiscRow = this.db
       .prepare("SELECT COUNT(*) AS count FROM discrepancies WHERE status IN ('open', 'investigating')")
@@ -889,33 +927,82 @@ export class CoreDatabase {
     const inTransit = Number(counts?.in_transit ?? 0);
     const arrived = Number(counts?.arrived ?? 0);
     const received = Number(counts?.received ?? 0);
-    const flagged = Math.max(Number(counts?.flagged ?? 0), Number(openDiscRow?.count ?? 0));
-    const total = Number(counts?.total ?? 0);
+    const openDiscrepancies = Number(openDiscRow?.count ?? 0);
+    const flagged = Math.max(Number(counts?.flagged ?? 0), openDiscrepancies);
+    const createdToday = Number(counts?.created_today ?? 0);
+    const createdMonth = Number(counts?.created_month ?? 0);
 
     if (user.role === 'dispatch') {
       return {
-        primary: { label: 'Dispatches', value: Math.max(total, 6) },
-        secondary: { label: 'This month', value: Math.max(total, 42) },
+        primary: { label: 'Dispatches', value: createdToday },
+        secondary: { label: 'This month', value: createdMonth },
         flagged: { label: 'Flagged', value: flagged },
       };
     }
     if (user.role === 'receiving') {
+      const branchScope = user.branchId !== 'all-branches' ? user.branchId : null;
+      const recvCounts = branchScope
+        ? (this.db
+            .prepare(`
+              SELECT
+                SUM(CASE WHEN status = 'arrived' THEN 1 ELSE 0 END) AS arrived_ready,
+                SUM(CASE WHEN status = 'received' AND updated_at >= ? THEN 1 ELSE 0 END) AS received_week,
+                SUM(CASE WHEN status = 'flagged' THEN 1 ELSE 0 END) AS branch_flagged
+              FROM shipment_records
+              WHERE destination_branch_id = ? AND status != 'voided'
+            `)
+            .get(weekAgoIso, branchScope) as Record<string, unknown> | undefined)
+        : undefined;
       return {
-        primary: { label: 'Arrived today', value: Math.max(arrived + inTransit, 3) },
-        secondary: { label: 'This week', value: Math.max(received, 47) },
-        flagged: { label: 'Flagged', value: flagged },
+        primary: { label: 'Arrived today', value: Number(recvCounts?.arrived_ready ?? arrived) },
+        secondary: { label: 'This week', value: Number(recvCounts?.received_week ?? received) },
+        flagged: { label: 'Flagged', value: Number(recvCounts?.branch_flagged ?? flagged) },
       };
     }
     if (user.role === 'manager') {
       return {
-        primary: { label: 'In transit', value: Math.max(inTransit, 6) },
-        secondary: { label: 'Received', value: Math.max(received, 16) },
-        flagged: { label: 'Open issues', value: Math.max(flagged, 3) },
+        primary: { label: 'In transit', value: inTransit },
+        secondary: { label: 'Received', value: received },
+        flagged: { label: 'Open issues', value: flagged },
       };
     }
+
+    // Gate Security: count real gate scans from shared scans table (or audit_events fallback).
+    const hasScansTable = Boolean(
+      this.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'scans'").get(),
+    );
+    let scansToday = 0;
+    let scansThisWeek = 0;
+    if (hasScansTable) {
+      const scanRows = this.db.prepare('SELECT result FROM scans').all() as { result?: string }[];
+      for (const row of scanRows) {
+        if (!row.result) continue;
+        try {
+          const parsed = JSON.parse(row.result) as { recordedAt?: string };
+          if (!parsed.recordedAt) continue;
+          if (parsed.recordedAt.slice(0, 10) === todayPrefix) scansToday += 1;
+          if (parsed.recordedAt >= weekAgoIso) scansThisWeek += 1;
+        } catch {
+          // Ignore malformed legacy scan row.
+        }
+      }
+    } else {
+      const gateAudits = this.db
+        .prepare(`
+          SELECT
+            SUM(CASE WHEN substr(created_at, 1, 10) = ? THEN 1 ELSE 0 END) AS today_count,
+            SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS week_count
+          FROM audit_events
+          WHERE event_type IN ('gate_exit', 'gate_entry')
+        `)
+        .get(todayPrefix, weekAgoIso) as Record<string, unknown> | undefined;
+      scansToday = Number(gateAudits?.today_count ?? 0);
+      scansThisWeek = Number(gateAudits?.week_count ?? 0);
+    }
+
     return {
-      primary: { label: 'Scans today', value: Math.max(total, 23) },
-      secondary: { label: 'This week', value: 118 },
+      primary: { label: 'Scans today', value: scansToday },
+      secondary: { label: 'This week', value: scansThisWeek },
       flagged: { label: 'Flagged', value: flagged },
     };
   }

@@ -183,6 +183,191 @@ export class GateDatabase {
   }
   close() { this.db.close(); }
   getConnection(): DatabaseSync { return this.db; }
+  private tableExists(tableName: string): boolean {
+    const row = this.db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .get(tableName);
+    return Boolean(row);
+  }
+  private mapNormalizedRowToShipment(row: Record<string, unknown>): Shipment {
+    const originShort = String(row.origin_short || row.origin_branch_id || '');
+    const destShort = String(row.dest_short || row.destination_branch_id || '');
+    const destName = String(row.dest_name || destShort);
+    const declaredPieces = Number(row.declared_pieces ?? 0);
+    const receivedPieces = row.received_pieces == null ? null : Number(row.received_pieces);
+    const status = String(row.status) as ShipmentStatus;
+    const piecesSummary =
+      status === 'received' || status === 'flagged'
+        ? `${(receivedPieces ?? declaredPieces).toLocaleString('en-US')}/${declaredPieces.toLocaleString('en-US')}`
+        : `${declaredPieces.toLocaleString('en-US')} pcs`;
+    const etaIso = row.expected_arrival_at == null ? '' : String(row.expected_arrival_at);
+    const etaLabel =
+      etaIso && Number.isFinite(Date.parse(etaIso))
+        ? new Date(etaIso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+        : '—';
+    return {
+      id: String(row.id),
+      from: originShort,
+      to: destShort,
+      destination: destName,
+      gate: String(row.origin_gate || 'Main Gate'),
+      entryGate: String(row.dest_gate || 'Main Gate'),
+      vehicle: String(row.vehicle_plate || ''),
+      pieces: declaredPieces,
+      bundles: Number(row.bundles ?? 0),
+      style: String(row.style_no || '—'),
+      expectedArrival: etaLabel,
+      status,
+      departed: row.departed_at == null ? '' : String(row.departed_at),
+      arrivedAt: row.arrived_at == null ? undefined : String(row.arrived_at),
+      voidedAt: row.voided_at == null ? undefined : String(row.voided_at),
+      sealNumber: row.seal_number == null ? undefined : String(row.seal_number),
+      driverName: row.driver_name == null ? undefined : String(row.driver_name),
+      subtitle: `${originShort} → ${destShort} · ${piecesSummary}`,
+    };
+  }
+  private loadShipmentById(transferId: string): Shipment | undefined {
+    const row = this.db.prepare('SELECT data FROM shipments WHERE id = ?').get(transferId);
+    if (row) return JSON.parse(String(row.data)) as Shipment;
+    if (!this.tableExists('shipment_records')) return undefined;
+    const normalized = this.db
+      .prepare(`
+        SELECT
+          sr.*,
+          ob.short_name AS origin_short,
+          ob.gate_name AS origin_gate,
+          db2.name AS dest_name,
+          db2.short_name AS dest_short,
+          db2.gate_name AS dest_gate,
+          st.style_no AS style_no,
+          v.plate AS vehicle_plate,
+          d.full_name AS driver_name
+        FROM shipment_records sr
+        JOIN branches ob ON ob.id = sr.origin_branch_id
+        JOIN branches db2 ON db2.id = sr.destination_branch_id
+        LEFT JOIN styles st ON st.id = sr.style_id
+        LEFT JOIN vehicles v ON v.id = sr.vehicle_id
+        LEFT JOIN drivers d ON d.id = sr.driver_id
+        WHERE sr.id = ?
+      `)
+      .get(transferId) as Record<string, unknown> | undefined;
+    return normalized ? this.mapNormalizedRowToShipment(normalized) : undefined;
+  }
+  private listAllShipments(): Shipment[] {
+    const legacy = this.db
+      .prepare('SELECT data FROM shipments ORDER BY position, id')
+      .all()
+      .map((row) => JSON.parse(String(row.data)) as Shipment);
+    if (!this.tableExists('shipment_records')) return legacy;
+
+    const demoSeeded = Boolean(
+      this.db.prepare("SELECT value FROM meta WHERE key = 'gate-demo-seed-v1'").get(),
+    );
+    if (demoSeeded) return legacy;
+
+    const byId = new Map<string, Shipment>();
+    for (const item of legacy) byId.set(item.id, item);
+
+    const normalizedRows = this.db
+      .prepare(`
+        SELECT
+          sr.*,
+          ob.short_name AS origin_short,
+          ob.gate_name AS origin_gate,
+          db2.name AS dest_name,
+          db2.short_name AS dest_short,
+          db2.gate_name AS dest_gate,
+          st.style_no AS style_no,
+          v.plate AS vehicle_plate,
+          d.full_name AS driver_name
+        FROM shipment_records sr
+        JOIN branches ob ON ob.id = sr.origin_branch_id
+        JOIN branches db2 ON db2.id = sr.destination_branch_id
+        LEFT JOIN styles st ON st.id = sr.style_id
+        LEFT JOIN vehicles v ON v.id = sr.vehicle_id
+        LEFT JOIN drivers d ON d.id = sr.driver_id
+        ORDER BY sr.updated_at DESC, sr.id DESC
+      `)
+      .all() as Record<string, unknown>[];
+
+    for (const row of normalizedRows) {
+      const mapped = this.mapNormalizedRowToShipment(row);
+      if (!byId.has(mapped.id)) {
+        byId.set(mapped.id, mapped);
+      }
+    }
+    return [...byId.values()];
+  }
+  private syncNormalizedOnGateEvent(event: {
+    shipmentId: string;
+    fromStatus: ShipmentStatus;
+    toStatus: ShipmentStatus;
+    eventType: 'gate_exit' | 'gate_entry' | 'voided';
+    now: string;
+    gate?: string;
+    vehicle?: string;
+    sealNumber?: string;
+  }) {
+    if (!this.tableExists('shipment_records')) return;
+    const row = this.db
+      .prepare('SELECT id, origin_branch_id, destination_branch_id FROM shipment_records WHERE id = ?')
+      .get(event.shipmentId) as Record<string, unknown> | undefined;
+
+    if (row) {
+      if (event.eventType === 'gate_exit') {
+        this.db
+          .prepare(
+            "UPDATE shipment_records SET status = 'in-transit', departed_at = COALESCE(departed_at, ?), updated_at = ? WHERE id = ?",
+          )
+          .run(event.now, event.now, event.shipmentId);
+      } else if (event.eventType === 'gate_entry') {
+        this.db
+          .prepare(
+            "UPDATE shipment_records SET status = 'arrived', arrived_at = ?, updated_at = ? WHERE id = ?",
+          )
+          .run(event.now, event.now, event.shipmentId);
+      } else if (event.eventType === 'voided') {
+        this.db
+          .prepare(
+            "UPDATE shipment_records SET status = 'voided', voided_at = ?, updated_at = ? WHERE id = ?",
+          )
+          .run(event.now, event.now, event.shipmentId);
+      }
+    }
+
+    if (this.tableExists('audit_events')) {
+      const branchId =
+        event.eventType === 'gate_entry'
+          ? (row?.destination_branch_id ? String(row.destination_branch_id) : null)
+          : (row?.origin_branch_id ? String(row.origin_branch_id) : null);
+      const summary =
+        event.eventType === 'gate_exit'
+          ? `Gate exit · ${event.vehicle || event.shipmentId}`
+          : event.eventType === 'gate_entry'
+            ? `Gate entry · ${event.vehicle || event.shipmentId}${event.sealNumber ? ` · Seal #${event.sealNumber}` : ''}`
+            : `Gate pass voided · ${event.shipmentId}`;
+      this.db
+        .prepare(`
+          INSERT INTO audit_events (
+            id, shipment_id, event_type, actor_id, actor_name, branch_id,
+            from_status, to_status, summary, metadata_json, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `)
+        .run(
+          `evt_gate_${Date.now().toString(36)}_${randomBytes(4).toString('hex')}`,
+          event.shipmentId,
+          event.eventType,
+          'gate-officer',
+          'Gate Security',
+          branchId,
+          event.fromStatus,
+          event.toStatus,
+          summary,
+          JSON.stringify({ gate: event.gate ?? null, vehicle: event.vehicle ?? null }),
+          event.now,
+        );
+    }
+  }
   private putShipment(shipment: Shipment, position = 100) {
     this.db.prepare('INSERT INTO shipments VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data').run(shipment.id, JSON.stringify(shipment), position);
   }
@@ -196,11 +381,12 @@ export class GateDatabase {
         status: i < 4 ? 'in-transit' : 'received',
         subtitle: `Biyagama → Katunayake · ${i < 4 ? '1,500 pcs' : '1,500/1,500'}`,
       }, i + 4);
+      this.db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('gate-demo-seed-v1', ?)").run(new Date().toISOString());
       this.db.exec('COMMIT');
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
   shipments(query = ''): ShipmentList {
-    const all = this.db.prepare('SELECT data FROM shipments ORDER BY position, id').all().map(row => JSON.parse(String(row.data)) as Shipment);
+    const all = this.listAllShipments();
     return {
       shipments: all.filter(item => matchesShipment(query, item)).slice(0, query.trim() ? 100 : 4),
       summary: {
@@ -216,10 +402,7 @@ export class GateDatabase {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDay)) {
       throw new GateError('Day must use YYYY-MM-DD format.', 400);
     }
-    const allShipments = this.db
-      .prepare('SELECT data FROM shipments')
-      .all()
-      .map((row) => JSON.parse(String(row.data)) as Shipment);
+    const allShipments = this.listAllShipments();
     const allScans = this.db
       .prepare('SELECT result FROM scans')
       .all()
@@ -309,8 +492,7 @@ export class GateDatabase {
 
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      const row = this.db.prepare('SELECT data FROM shipments WHERE id = ?').get(transferId);
-      const shipment: Shipment | undefined = row ? (JSON.parse(String(row.data)) as Shipment) : undefined;
+      const shipment = this.loadShipmentById(transferId);
       const found = Boolean(shipment);
       const audit: ManualLookupAuditEntry = {
         id: auditId,
@@ -377,11 +559,19 @@ export class GateDatabase {
   }
   voidPass(transferId: string) {
     const normalized = transferId.trim().toUpperCase();
-    const row = this.db.prepare('SELECT data FROM shipments WHERE id = ?').get(normalized);
-    if (!row) throw new GateError('Transfer pass not found.', 404);
-    const shipment = JSON.parse(String(row.data)) as Shipment;
-    const updated: Shipment = { ...shipment, status: 'voided', voidedAt: new Date().toISOString() };
+    const shipment = this.loadShipmentById(normalized);
+    if (!shipment) throw new GateError('Transfer pass not found.', 404);
+    const now = new Date().toISOString();
+    const updated: Shipment = { ...shipment, status: 'voided', voidedAt: now };
     this.putShipment(updated);
+    this.syncNormalizedOnGateEvent({
+      shipmentId: normalized,
+      fromStatus: shipment.status,
+      toStatus: 'voided',
+      eventType: 'voided',
+      now,
+      vehicle: shipment.vehicle,
+    });
     return updated;
   }
   recordScan(input: ScanRequest): ScanResult {
@@ -408,8 +598,7 @@ export class GateDatabase {
         return JSON.parse(String(existing.result));
       }
       const transferId = this.verify(input.token);
-      const row = transferId ? this.db.prepare('SELECT data FROM shipments WHERE id = ?').get(transferId) : null;
-      const shipment: Shipment | undefined = row ? JSON.parse(String(row.data)) : undefined;
+      const shipment = transferId ? this.loadShipmentById(transferId) : undefined;
       const now = new Date().toISOString();
       const result: ScanResult = {
         scanId: input.id,
@@ -455,6 +644,16 @@ export class GateDatabase {
               entryGate: input.gate ?? shipment.entryGate ?? 'Main Gate · Washing Plant',
             };
             this.putShipment(result.shipment);
+            this.syncNormalizedOnGateEvent({
+              shipmentId: shipment.id,
+              fromStatus: shipment.status,
+              toStatus: 'arrived',
+              eventType: 'gate_entry',
+              now,
+              gate: result.shipment.entryGate,
+              vehicle: input.vehicle,
+              sealNumber: input.sealNumber ?? shipment.sealNumber,
+            });
           }
         } else if (shipment.status !== 'awaiting-exit') {
           result.reason = 'already-exited';
@@ -466,6 +665,15 @@ export class GateDatabase {
           delete result.reason;
           result.shipment = { ...shipment, status: 'in-transit', departed: now };
           this.putShipment(result.shipment);
+          this.syncNormalizedOnGateEvent({
+            shipmentId: shipment.id,
+            fromStatus: shipment.status,
+            toStatus: 'in-transit',
+            eventType: 'gate_exit',
+            now,
+            gate: input.gate ?? shipment.gate,
+            vehicle: input.vehicle,
+          });
         }
       }
       this.db.prepare('INSERT INTO scans VALUES (?, ?, ?)').run(input.id, fingerprint, JSON.stringify(result));
@@ -589,11 +797,14 @@ export class GateDatabase {
     this.putShipment({ ...shipmentSamples.shipments[0], id: freshId, status: 'awaiting-exit', departed: '' });
 
     const transitId = this.nextDemoId(5000);
+    const nowMs = Date.now();
+    const todayStartMs = Date.parse(`${gateDay(new Date(nowMs))}T00:00:00+05:30`);
+    const transitDeparted = new Date(Math.max(nowMs - 103 * 60 * 1000, todayStartMs)).toISOString();
     this.putShipment({
       ...shipmentSamples.shipments[0],
       id: transitId,
       status: 'in-transit',
-      departed: new Date(Date.now() - 103 * 60 * 1000).toISOString(),
+      departed: transitDeparted,
       sealNumber: '8841',
     });
 

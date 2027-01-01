@@ -94,6 +94,7 @@ function tableExists(db: DatabaseSync, tableName: string): boolean {
  * alongside CoreDatabase's baseline seed rows without mutating existing rows.
  */
 export function ensureReceivingSeedData(coreDb: CoreDatabase): void {
+  if (!coreDb.seedSampleData) return;
   const db = coreDb.getConnection();
   const seededFlag = db
     .prepare("SELECT value FROM meta WHERE key = 'receiving-seed-v1'")
