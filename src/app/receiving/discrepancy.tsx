@@ -2,22 +2,25 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { FieldLabel, TextInputField } from '@/components/form-field';
 import { FontFamily, Palette } from '@/constants/theme';
-import { DEFAULT_RECEIVING_TRANSFER, findReceivingTransfer } from '@/data/receiving-transfers';
+import {
+  DEFAULT_RECEIVING_TRANSFER,
+  DISCREPANCY_REPORT_DEFAULTS,
+  findReceivingTransfer,
+} from '@/data/receiving-transfers';
+
+function formatLoggedAtStamp(date: Date): string {
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const day = date.getDate();
+  const month = date.toLocaleString('en-US', { month: 'short' });
+  return `${hh}:${mm} · ${day} ${month}`;
+}
 
 export default function DiscrepancyFlaggedScreen() {
   const { bottom } = useSafeAreaInsets();
@@ -34,7 +37,6 @@ export default function DiscrepancyFlaggedScreen() {
   const receivedTime = (Array.isArray(time) ? time[0] : time) || transfer.custody.receivedTimeDefault;
 
   const [remark, setRemark] = useState('');
-  const [alertSubmitted, setAlertSubmitted] = useState(false);
 
   const delta = receivedPieces - transfer.declaredPieces;
   const deltaLabel = delta <= 0 ? 'SHORT' : 'OVER';
@@ -44,6 +46,19 @@ export default function DiscrepancyFlaggedScreen() {
       : delta > 0
         ? `+${delta.toLocaleString('en-US')}`
         : '0';
+
+  const handleSubmitAlert = () => {
+    router.replace({
+      pathname: '/receiving/discrepancy-reported',
+      params: {
+        id: transfer.id,
+        counted: String(receivedPieces),
+        caseId: DISCREPANCY_REPORT_DEFAULTS.caseId,
+        loggedAt: formatLoggedAtStamp(new Date()),
+        ...(remark.trim() ? { remark: remark.trim() } : {}),
+      },
+    });
+  };
 
   const handleRecount = () => {
     if (router.canGoBack()) {
@@ -153,42 +168,12 @@ export default function DiscrepancyFlaggedScreen() {
             <ActionButton
               variant="danger"
               label="Submit & raise alert"
-              onPress={() => setAlertSubmitted(true)}
+              onPress={handleSubmitAlert}
             />
             <ActionButton variant="outline" label="Recount" onPress={handleRecount} />
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-
-      <Modal
-        visible={alertSubmitted}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setAlertSubmitted(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setAlertSubmitted(false)}>
-          <Pressable style={styles.modalCard} onPress={(event) => event.stopPropagation()}>
-            <Text style={styles.modalEyebrow}>Discrepancy alert raised</Text>
-            <Text style={styles.modalHeading}>Alert Sent to Logistics</Text>
-            <View style={styles.modalRows}>
-              <SummaryRow label="Transfer" value={transfer.id} />
-              <SummaryRow
-                label="Variance"
-                value={`${deltaLabel} ${deltaDisplay} pcs (${receivedPieces.toLocaleString('en-US')}/${transfer.declaredPieces.toLocaleString('en-US')})`}
-                danger
-              />
-              {remark.trim().length > 0 && <SummaryRow label="Remark" value={remark.trim()} />}
-            </View>
-            <ActionButton
-              variant="primary"
-              label="Back to receiving"
-              onPress={() => {
-                setAlertSubmitted(false);
-                router.replace('/receiving');
-              }}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
     </View>
   );
 }
@@ -220,25 +205,6 @@ function CustodyStep({
           {subtitle}
         </Text>
       </View>
-    </View>
-  );
-}
-
-function SummaryRow({
-  label,
-  value,
-  danger = false,
-}: {
-  label: string;
-  value: string;
-  danger?: boolean;
-}) {
-  return (
-    <View style={styles.modalRow}>
-      <Text style={styles.modalRowLabel}>{label}</Text>
-      <Text style={[styles.modalRowValue, danger && styles.modalRowDanger]} numberOfLines={2}>
-        {value}
-      </Text>
     </View>
   );
 }
@@ -418,59 +384,5 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingHorizontal: 20,
     gap: 10,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: Palette.backdrop,
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    backgroundColor: Palette.bgSurface,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: Palette.borderStrong,
-    padding: 20,
-    gap: 14,
-  },
-  modalEyebrow: {
-    fontFamily: FontFamily.body,
-    fontSize: 12,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: Palette.status.danger.fg,
-  },
-  modalHeading: {
-    fontFamily: FontFamily.display,
-    fontSize: 26,
-    color: Palette.textPrimary,
-  },
-  modalRows: {
-    gap: 8,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: Palette.borderDefault,
-    paddingVertical: 12,
-  },
-  modalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  modalRowLabel: {
-    fontFamily: FontFamily.body,
-    fontSize: 13,
-    textTransform: 'uppercase',
-    color: Palette.textMuted,
-  },
-  modalRowValue: {
-    flex: 1,
-    textAlign: 'right',
-    fontFamily: FontFamily.bodySemiBold,
-    fontSize: 14,
-    color: Palette.textPrimary,
-  },
-  modalRowDanger: {
-    color: Palette.status.danger.fg,
   },
 });

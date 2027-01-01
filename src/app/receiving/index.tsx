@@ -94,7 +94,9 @@ export default function ReceivingHomeScreen() {
               {RECEIVING_STATS.map(({ id, label, value, danger }) => (
                 <Pressable
                   key={id}
-                  onPress={() => router.replace(danger ? '/manager/alerts' : '/gate/shipments')}
+                  onPress={() =>
+                    router.replace(danger ? '/manager/alerts' : '/receiving/shipments')
+                  }
                   accessibilityRole="button"
                   accessibilityLabel={`${label}: ${value}`}
                   style={({ pressed }) => [
@@ -113,7 +115,7 @@ export default function ReceivingHomeScreen() {
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Incoming now</Text>
               <Pressable
-                onPress={() => router.replace('/gate/shipments')}
+                onPress={() => router.replace('/receiving/shipments')}
                 accessibilityRole="link"
                 hitSlop={8}>
                 <Text style={styles.seeAll}>See all</Text>
