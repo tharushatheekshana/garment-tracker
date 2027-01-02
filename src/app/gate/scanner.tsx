@@ -305,7 +305,7 @@ export default function QrScannerScreen() {
               style={({ pressed }) => [pressed && styles.pressed]}>
               <StatusChip label={statusLabel} status={statusTone} dot />
             </Pressable>
-            <Text style={styles.gateLabel} numberOfLines={1}>
+            <Text style={styles.gateLabel}>
               Gate: {gateDisplay}
             </Text>
             <Pressable
@@ -512,19 +512,21 @@ const createStyles = (Palette: AppPalette) => ({
   bottomBar: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: 10,
+    gap: 8,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
   },
   bottomBarOnCamera: {
     backgroundColor: 'rgba(13, 15, 18, 0.72)',
   },
   gateLabel: {
     flex: 1,
+    flexShrink: 1,
     fontFamily: FontFamily.bodyRegular,
-    fontSize: 14,
+    fontSize: 12.5,
+    lineHeight: 16,
     color: '#e5e7eb',
   },
   typeIdLink: {

@@ -98,7 +98,7 @@ export function GateHeader({
   onBack?: (() => void) | null;
   trailing?: ReactNode;
 }) {
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.header}>
@@ -111,7 +111,7 @@ export function GateHeader({
           <Image
             source={require('@/assets/images/gate/back.svg')}
             style={{ width: 22, height: 22 }}
-            tintColor={isDark ? palette.textPrimary : undefined}
+            tintColor={palette.textPrimary}
           />
         </Pressable>
       ) : null}

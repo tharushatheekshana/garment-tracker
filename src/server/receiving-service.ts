@@ -20,6 +20,7 @@ import type {
 import type { CoreDatabase } from './core-database';
 import { GateError } from './gate-database';
 import { assertValidShipmentTransition, evaluateShipmentOverdue } from './shipment-engine';
+import { runInTransaction } from './sql-transaction';
 
 const DEFAULT_RECEIVING_BRANCH_ID = 'washing-katunayake';
 const DEFAULT_HOLD_BAY = 'Receiving Bay B';
@@ -111,8 +112,7 @@ export function ensureReceivingSeedData(coreDb: CoreDatabase): void {
   const minutesAgo = (mins: number) => new Date(now.getTime() - mins * 60_000).toISOString();
   const minutesFromNow = (mins: number) => new Date(now.getTime() + mins * 60_000).toISOString();
 
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  runInTransaction(db, () => {
     db.prepare(
       "INSERT OR IGNORE INTO vehicles (id, plate, vehicle_type, capacity_pcs, active) VALUES ('veh-2290', 'WP LH-2290', 'Box Truck', 2200, 1)",
     ).run();
@@ -198,11 +198,7 @@ export function ensureReceivingSeedData(coreDb: CoreDatabase): void {
       "INSERT OR IGNORE INTO meta (key, value) VALUES ('receiving-seed-v1', ?)",
     ).run(nowIso);
 
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function syncLegacyGateShipmentStatus(
@@ -679,8 +675,7 @@ export function confirmReceipt(
   const nowIso = new Date().toISOString();
   let auditEventId = '';
 
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  runInTransaction(db, () => {
     db.prepare(`
       UPDATE shipment_records
       SET status = 'received',
@@ -737,11 +732,7 @@ export function confirmReceipt(
     );
 
     syncLegacyGateShipmentStatus(db, shipmentId, 'received');
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
+  });
 
   const updatedRow = queryShipmentRowById(db, shipmentId)!;
   const shipment = mapShipmentDto(coreDb, updatedRow);
@@ -814,8 +805,7 @@ export function reportDiscrepancy(
   let auditEventId = '';
   const alertIds: string[] = [];
 
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  runInTransaction(db, () => {
     caseId = nextDiscrepancyCaseId(db);
 
     db.prepare(`
@@ -904,11 +894,7 @@ export function reportDiscrepancy(
     auditEventId = auditEvent.id;
 
     syncLegacyGateShipmentStatus(db, shipmentId, 'flagged');
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
+  });
 
   const updatedRow = queryShipmentRowById(db, shipmentId)!;
   const shipment = mapShipmentDto(coreDb, updatedRow);

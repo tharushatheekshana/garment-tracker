@@ -48,7 +48,7 @@ type ActivePicker = 'destination' | 'colour' | 'driver' | null;
 
 export default function NewDispatchScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [destinationOptions, setDestinationOptions] =
     useState<readonly PickerOption[]>(DESTINATION_OPTIONS);
@@ -176,7 +176,7 @@ export default function NewDispatchScreen() {
               <Image
                 source={require('@/assets/images/dispatch/back.svg')}
                 style={styles.backIcon}
-                tintColor={isDark ? palette.textPrimary : undefined}
+                tintColor={palette.textPrimary}
               />
             </Pressable>
             <View style={styles.headerText}>
@@ -301,7 +301,7 @@ export default function NewDispatchScreen() {
                 <Image
                   source={require('@/assets/images/dispatch/person.svg')}
                   style={styles.driverIcon}
-                  tintColor={isDark ? palette.textMuted : undefined}
+                  tintColor={palette.textMuted}
                 />
               }
             />

@@ -23,13 +23,14 @@ export default function ReceivingHomeScreen() {
   const { statusBarStyle } = useTheme();
   const styles = useThemedStyles(createStyles);
   const queueState = useGateQueue();
-  const { profile } = useAccountPreferences('receiving');
+  const { profile, refreshProfile } = useAccountPreferences('receiving');
   const { data: liveReceiving, refresh } = useReceivingShipments();
 
   useFocusEffect(
     useCallback(() => {
+      void refreshProfile();
       void refresh();
-    }, [refresh]),
+    }, [refresh, refreshProfile]),
   );
 
   const plantContext = liveReceiving
@@ -79,7 +80,7 @@ export default function ReceivingHomeScreen() {
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.greeting}>
             <View style={styles.greetingText}>
-              <Text style={styles.label} numberOfLines={1}>
+              <Text style={styles.label}>
                 {plantContext}
               </Text>
               <Text style={styles.heading} numberOfLines={1}>
@@ -142,7 +143,7 @@ export default function ReceivingHomeScreen() {
                     danger && styles.statDanger,
                     pressed && styles.pressed,
                   ]}>
-                  <Text style={[styles.label, danger && styles.dangerText]} numberOfLines={1}>
+                  <Text style={[styles.statLabel, danger && styles.dangerText]}>
                     {label}
                   </Text>
                   <Text style={[styles.statValue, danger && styles.dangerText]}>{value}</Text>
@@ -209,8 +210,15 @@ const createStyles = (Palette: AppPalette) => ({
   },
   label: {
     fontFamily: FontFamily.body,
-    fontSize: 12,
-    letterSpacing: 0.9,
+    fontSize: 11.5,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase' as const,
+    color: Palette.textMuted,
+  },
+  statLabel: {
+    fontFamily: FontFamily.body,
+    fontSize: 11,
+    letterSpacing: 0.4,
     textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },

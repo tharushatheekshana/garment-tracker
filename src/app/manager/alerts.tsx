@@ -25,7 +25,7 @@ const BUCKET_TABS: readonly { id: AlertBucket; label: string }[] = [
 
 export default function ManagerAlertsScreen() {
   const { roleLabel } = useRole();
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [bucket, setBucket] = useState<AlertBucket>('open');
   const [branch, setBranch] = useState<PickerOption>(BRANCH_FILTER_OPTIONS[0]);
@@ -62,7 +62,7 @@ export default function ManagerAlertsScreen() {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.heading}>Alerts</Text>
-            <Text style={styles.subheading} numberOfLines={1}>
+            <Text style={styles.subheading}>
               {roleLabel} · {branch.label}
             </Text>
           </View>
@@ -74,7 +74,7 @@ export default function ManagerAlertsScreen() {
             <Image
               source={require('@/assets/images/manager/filter.svg')}
               style={styles.filterIcon}
-              tintColor={isDark ? palette.textPrimary : undefined}
+              tintColor={palette.textPrimary}
             />
           </Pressable>
         </View>

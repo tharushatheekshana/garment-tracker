@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,6 +9,7 @@ import { StatusChip } from '@/components/status-chip';
 import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useThemedStyles } from '@/contexts/theme-context';
 import { DISPATCH_TRANSFERS } from '@/data/dispatch-transfers';
+import { useAccountPreferences } from '@/hooks/use-account-preferences';
 
 // shortcut: static sample data from the Figma mock; replace with the dispatch API.
 const STATS = [
@@ -20,25 +22,39 @@ const TODAY_DISPATCHES = DISPATCH_TRANSFERS.slice(0, 3);
 
 export default function DispatchHomeScreen() {
   const styles = useThemedStyles(createStyles);
+  const { profile, serverProfile, branchShortName, refreshProfile } =
+    useAccountPreferences('dispatch');
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshProfile();
+    }, [refreshProfile]),
+  );
+
+  const firstName = profile.fullName.split(' ')[0] || 'Sachini';
+  const plantContext = serverProfile?.user.branchName
+    ? `Dispatch · ${serverProfile.user.branchName.replace(' – ', ' ')}`
+    : `Dispatch · Sewing Plant ${branchShortName}`;
+
   return (
     <View style={styles.page}>
       <SafeAreaView edges={['top']} style={styles.page}>
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.greeting}>
             <View style={styles.greetingText}>
-              <Text style={styles.label} numberOfLines={1}>
-                Dispatch · Sewing Plant Biyagama
+              <Text style={styles.label}>
+                {plantContext}
               </Text>
               <Text style={styles.heading} numberOfLines={1}>
-                Good morning, Sachini
+                Good morning, {firstName}
               </Text>
             </View>
             <Pressable
               onPress={() => router.replace('/profile')}
               accessibilityRole="button"
-              accessibilityLabel="Open Sachini Fernando profile"
+              accessibilityLabel={`Open ${profile.fullName} profile`}
               style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.85 }]}>
-              <Text style={styles.avatarText}>SF</Text>
+              <Text style={styles.avatarText}>{profile.initials}</Text>
             </Pressable>
           </View>
 
@@ -74,7 +90,7 @@ export default function DispatchHomeScreen() {
             <View style={styles.stats}>
               {STATS.map(({ label, value, danger }) => (
                 <View key={label} style={[styles.stat, danger && styles.statDanger]}>
-                  <Text style={[styles.label, danger && styles.dangerText]} numberOfLines={1}>
+                  <Text style={[styles.statLabel, danger && styles.dangerText]}>
                     {label}
                   </Text>
                   <Text style={[styles.statValue, danger && styles.dangerText]}>{value}</Text>
@@ -161,12 +177,19 @@ const createStyles = (Palette: AppPalette) => ({
   stat: {
     flex: 1,
     gap: 2,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 10,
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.5,
     borderColor: Palette.borderDefault,
     borderRadius: 14,
+  },
+  statLabel: {
+    fontFamily: FontFamily.body,
+    fontSize: 11,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase' as const,
+    color: Palette.textMuted,
   },
   statDanger: { backgroundColor: Palette.status.danger.bg, borderColor: Palette.status.danger.fg },
   dangerText: { color: Palette.status.danger.fg },

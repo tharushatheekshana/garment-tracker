@@ -35,7 +35,7 @@ export function FeaturedShipment({
             <Image
               source={require('@/assets/images/gate/route-truck.svg')}
               style={{ width: 16, height: 16 }}
-              tintColor={isDark ? palette.textOnAccent : undefined}
+              tintColor={isDark ? palette.textOnAccent : palette.textOnInverse}
             />
           </View>
         </View>

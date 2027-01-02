@@ -39,6 +39,7 @@ type ThemeContextValue = {
   setPreference: (next: ThemePreference) => void;
   colorScheme: ResolvedColorScheme;
   isDark: boolean;
+  themeReady: boolean;
   palette: AppPalette;
   statusBarStyle: 'light' | 'dark';
 };
@@ -49,6 +50,7 @@ const DEFAULT_CONTEXT: ThemeContextValue = {
   setPreference: () => {},
   colorScheme: 'light',
   isDark: false,
+  themeReady: true,
   palette: LightPalette,
   statusBarStyle: 'dark',
 };
@@ -62,6 +64,7 @@ const getHydratedServer = () => false;
 export function AppThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const [themeReady, setThemeReady] = useState(Platform.OS === 'web');
   const hydrated = useSyncExternalStore(
     subscribeHydration,
     getHydratedClient,
@@ -77,7 +80,10 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
           setPreferenceState(raw);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setThemeReady(true);
+      });
     return () => {
       active = false;
     };
@@ -121,10 +127,20 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
       setPreference,
       colorScheme,
       isDark,
+      themeReady,
       palette,
       statusBarStyle,
     }),
-    [preference, preferenceLabel, setPreference, colorScheme, isDark, palette, statusBarStyle],
+    [
+      preference,
+      preferenceLabel,
+      setPreference,
+      colorScheme,
+      isDark,
+      themeReady,
+      palette,
+      statusBarStyle,
+    ],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

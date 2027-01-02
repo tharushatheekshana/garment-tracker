@@ -31,7 +31,7 @@ function formatLoggedAtStamp(date: Date): string {
 
 export default function DiscrepancyFlaggedScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { id, counted, time } = useLocalSearchParams<{
     id?: string;
@@ -243,7 +243,7 @@ export default function DiscrepancyFlaggedScreen() {
                 <Image
                   source={require('@/assets/images/receiving/alert-bubble.svg')}
                   style={styles.noticeIcon}
-                  tintColor={isDark ? palette.status.warning.fg : undefined}
+                  tintColor={palette.status.warning.fg}
                 />
                 <Text style={styles.noticeText}>
                   Logistics manager &amp; merchandiser will be notified
@@ -291,10 +291,10 @@ function CustodyStep({
         {!last && <View style={styles.stepLine} />}
       </View>
       <View style={styles.stepContent}>
-        <Text style={[styles.stepTitle, danger && styles.stepTitleDanger]} numberOfLines={1}>
+        <Text style={[styles.stepTitle, danger && styles.stepTitleDanger]}>
           {title}
         </Text>
-        <Text style={styles.stepSubtitle} numberOfLines={1}>
+        <Text style={styles.stepSubtitle}>
           {subtitle}
         </Text>
       </View>

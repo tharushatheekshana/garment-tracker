@@ -44,7 +44,7 @@ function mapLiveRow(item: ReceivingShipmentDto): IncomingShipmentListItem {
 }
 
 export default function IncomingShipmentsScreen() {
-  const { isDark, palette, statusBarStyle } = useTheme();
+  const { palette, statusBarStyle } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [activeFilter, setActiveFilter] = useState<IncomingFilterId>('all');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -160,7 +160,7 @@ export default function IncomingShipmentsScreen() {
               <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
                 Incoming
               </Text>
-              <Text style={styles.subtitle} numberOfLines={1}>
+              <Text style={styles.subtitle}>
                 {plantName} · {totalToday} today
               </Text>
             </View>
@@ -176,7 +176,7 @@ export default function IncomingShipmentsScreen() {
               <Image
                 source={require('@/assets/images/receiving/search.svg')}
                 style={styles.searchIcon}
-                tintColor={isDark ? palette.textPrimary : undefined}
+                tintColor={palette.textPrimary}
               />
             </Pressable>
           </View>

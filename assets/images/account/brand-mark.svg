@@ -1,0 +1,13 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="amberTag" x1="256" y1="32" x2="256" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD859"/>
+      <stop offset="48%" stop-color="#FFC629"/>
+      <stop offset="100%" stop-color="#EBAA00"/>
+    </linearGradient>
+  </defs>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M 186 32 Q 166 32 152 46 L 92 106 Q 78 120 78 140 L 78 428 Q 78 480 130 480 L 382 480 Q 434 480 434 428 L 434 140 Q 434 120 420 106 L 360 46 Q 346 32 326 32 Z M 281 108 A 25 25 0 1 0 231 108 A 25 25 0 1 0 281 108 Z" fill="url(#amberTag)"/>
+  <path d="M 186 32 Q 166 32 152 46 L 92 106 Q 78 120 78 140 L 78 428 Q 78 480 130 480 L 382 480 Q 434 480 434 428 L 434 140 Q 434 120 420 106 L 360 46 Q 346 32 326 32 Z" stroke="#FFF6D6" stroke-opacity="0.5" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="256" cy="108" r="35" stroke="#09090B" stroke-opacity="0.16" stroke-width="4.5"/>
+  <path d="M 158 214 H 302 V 192 Q 302 182 311 188 L 375 235 Q 382 241 375 247 L 311 294 Q 302 300 302 290 V 268 H 285 V 402 Q 285 416 271 416 H 241 Q 227 416 227 402 V 268 H 158 Q 144 268 144 254 V 228 Q 144 214 158 214 Z" fill="#09090B"/>
+</svg>

@@ -85,7 +85,7 @@ export default function OfficerAlertsScreen() {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.heading}>Alerts</Text>
-            <Text style={styles.subheading} numberOfLines={1}>
+            <Text style={styles.subheading}>
               Main Gate · Sewing Plant Biyagama
             </Text>
           </View>

@@ -151,7 +151,7 @@ function DetailRow({
   return (
     <View style={[styles.detailRow, !last && styles.detailRowBorder]}>
       <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={[styles.detailValue, mono && styles.detailValueMono]} numberOfLines={1}>
+      <Text style={[styles.detailValue, mono && styles.detailValueMono]}>
         {value}
       </Text>
     </View>
@@ -243,7 +243,8 @@ const createStyles = (Palette: AppPalette) => ({
     paddingVertical: 4,
   },
   detailRow: {
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 8,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,

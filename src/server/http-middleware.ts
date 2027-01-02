@@ -11,9 +11,11 @@ export function resetRateLimits() {
 }
 
 function clientFingerprint(request: Request): string {
+  // Cloudflare always sets cf-connecting-ip; without it every client would share one bucket.
+  const cloudflareIp = request.headers.get('cf-connecting-ip')?.trim();
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
   const realIp = request.headers.get('x-real-ip')?.trim();
-  return forwarded || realIp || 'local-client';
+  return cloudflareIp || forwarded || realIp || 'local-client';
 }
 
 export function checkRateLimit(

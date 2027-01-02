@@ -1,7 +1,7 @@
 import { useCameraPermissions } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,10 +17,12 @@ import {
   useThemedStyles,
 } from '@/contexts/theme-context';
 import { LANGUAGE_OPTIONS, ROLE_SWITCH_OPTIONS } from '@/data/account';
-import { saveAccountState, useAccountPreferences } from '@/hooks/use-account-preferences';
+import {
+  clearServerProfile,
+  useAccountPreferences,
+} from '@/hooks/use-account-preferences';
 import { useGateQueue } from '@/hooks/use-gate-queue';
-import { authApi, loadAuthToken, profileApi } from '@/services/api-client';
-import type { ProfileResponse } from '@/types/backend';
+import { authApi } from '@/services/api-client';
 
 function formatCurrentClock(): string {
   const now = new Date();
@@ -41,6 +43,7 @@ export default function ProfileScreen() {
     scanSoundEnabled,
     setLanguage,
     toggleScanSound,
+    refreshProfile,
   } = useAccountPreferences(role);
   const gateQueue = useGateQueue();
   const [cameraPermission] = useCameraPermissions();
@@ -49,37 +52,20 @@ export default function ProfileScreen() {
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [appearancePickerOpen, setAppearancePickerOpen] = useState(false);
   const [lastSyncedLabel, setLastSyncedLabel] = useState('11:41 · just now');
-  const [serverProfile, setServerProfile] = useState<ProfileResponse | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    void loadAuthToken()
-      .then((token) => {
-        if (!active || !token) return null;
-        return profileApi.get();
-      })
-      .then((res) => {
-        if (!active || !res) return;
-        setServerProfile(res);
-        void saveAccountState({
-          languageId: res.user.languageId,
-          scanSoundEnabled: res.user.scanSoundEnabled,
-        });
-      })
-      .catch(() => {
-        // Offline or unauthenticated preview: keep local role profile defaults.
+  useFocusEffect(
+    useCallback(() => {
+      void refreshProfile().then((res) => {
+        if (res) setLastSyncedLabel(formatCurrentClock());
       });
-    return () => {
-      active = false;
-    };
-  }, [role]);
+    }, [refreshProfile]),
+  );
 
-  const activeServerProfile = serverProfile?.user.role === role ? serverProfile : null;
-  const displayFullName = activeServerProfile?.user.fullName ?? profile.fullName;
-  const displayInitials = activeServerProfile?.user.initials ?? profile.initials;
-  const displayEmployeeId = activeServerProfile?.user.employeeId ?? employeeId;
-  const displayBranchShortName = activeServerProfile?.user.branchShortName ?? branchShortName;
-  const displayStats = activeServerProfile?.stats ?? profile.stats;
+  const displayFullName = profile.fullName;
+  const displayInitials = profile.initials;
+  const displayEmployeeId = employeeId;
+  const displayBranchShortName = branchShortName;
+  const displayStats = profile.stats;
 
   const isOffline = gateQueue.ready && !gateQueue.online;
   const pendingCount = gateQueue.scans.filter((scan) => scan.status === 'pending').length;
@@ -90,11 +76,12 @@ export default function ProfileScreen() {
 
   const handleSyncPress = () => {
     void gateQueue.queue.retry();
+    void refreshProfile();
     setLastSyncedLabel(formatCurrentClock());
   };
 
   const handleSignOut = () => {
-    setServerProfile(null);
+    clearServerProfile();
     void authApi.logout().finally(() => {
       router.replace('/sign-in');
     });
@@ -126,7 +113,7 @@ export default function ProfileScreen() {
                   <Text style={styles.avatarText}>{displayInitials}</Text>
                 </View>
                 <View style={styles.who}>
-                  <Text style={styles.userName} numberOfLines={1}>
+                  <Text style={styles.userName}>
                     {displayFullName}
                   </Text>
                   <Text style={styles.employeeCode} numberOfLines={1}>
@@ -143,26 +130,26 @@ export default function ProfileScreen() {
 
               <View style={styles.detailsRow}>
                 <View style={styles.detailCol}>
-                  <Text style={styles.fieldLabel} numberOfLines={1}>
+                  <Text style={styles.fieldLabel}>
                     Branch
                   </Text>
-                  <Text style={styles.detailValue} numberOfLines={1}>
+                  <Text style={styles.detailValue}>
                     {displayBranchShortName}
                   </Text>
                 </View>
                 <View style={styles.detailCol}>
-                  <Text style={styles.fieldLabel} numberOfLines={1}>
+                  <Text style={styles.fieldLabel}>
                     {profile.stationLabel}
                   </Text>
-                  <Text style={styles.detailValue} numberOfLines={1}>
+                  <Text style={styles.detailValue}>
                     {profile.stationValue}
                   </Text>
                 </View>
                 <View style={styles.detailCol}>
-                  <Text style={styles.fieldLabel} numberOfLines={1}>
+                  <Text style={styles.fieldLabel}>
                     Shift
                   </Text>
-                  <Text style={styles.detailValue} numberOfLines={1}>
+                  <Text style={styles.detailValue}>
                     {profile.shiftHours}
                   </Text>
                 </View>
@@ -175,7 +162,7 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`${displayStats.primary.label}: ${displayStats.primary.value}`}
                 style={({ pressed }) => [styles.statCard, pressed && styles.cardPressed]}>
-                <Text style={styles.fieldLabel} numberOfLines={1}>
+                <Text style={styles.statFieldLabel}>
                   {displayStats.primary.label}
                 </Text>
                 <Text style={styles.statValue}>{displayStats.primary.value}</Text>
@@ -185,7 +172,7 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`${displayStats.secondary.label}: ${displayStats.secondary.value}`}
                 style={({ pressed }) => [styles.statCard, pressed && styles.cardPressed]}>
-                <Text style={styles.fieldLabel} numberOfLines={1}>
+                <Text style={styles.statFieldLabel}>
                   {displayStats.secondary.label}
                 </Text>
                 <Text style={styles.statValue}>{displayStats.secondary.value}</Text>
@@ -199,7 +186,7 @@ export default function ProfileScreen() {
                   styles.statCardDanger,
                   pressed && styles.cardPressed,
                 ]}>
-                <Text style={[styles.fieldLabel, styles.dangerText]} numberOfLines={1}>
+                <Text style={[styles.statFieldLabel, styles.dangerText]}>
                   {displayStats.flagged.label}
                 </Text>
                 <Text style={[styles.statValue, styles.dangerText]}>
@@ -472,6 +459,14 @@ const createStyles = (Palette: AppPalette) => ({
     textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },
+  statFieldLabel: {
+    fontFamily: FontFamily.body,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase' as const,
+    color: Palette.textMuted,
+  },
   detailValue: {
     fontFamily: FontFamily.body,
     fontSize: 14,
@@ -486,8 +481,7 @@ const createStyles = (Palette: AppPalette) => ({
     flex: 1,
     minWidth: 0,
     gap: 2,
-    paddingLeft: 12,
-    paddingRight: 6,
+    paddingHorizontal: 10,
     paddingVertical: 10,
     backgroundColor: Palette.bgSurface,
     borderWidth: 1.5,

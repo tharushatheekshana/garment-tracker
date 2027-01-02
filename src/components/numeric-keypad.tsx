@@ -18,7 +18,7 @@ type NumericKeypadProps = {
 };
 
 export function NumericKeypad({ onKeyPress }: NumericKeypadProps) {
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
@@ -41,7 +41,7 @@ export function NumericKeypad({ onKeyPress }: NumericKeypadProps) {
                   <Image
                     source={require('@/assets/images/gate/backspace.svg')}
                     style={styles.backspaceIcon}
-                    tintColor={isDark ? palette.textPrimary : undefined}
+                    tintColor={palette.textPrimary}
                   />
                 ) : (
                   <Text style={[styles.keyText, isClear && styles.keyClearText]}>{key}</Text>

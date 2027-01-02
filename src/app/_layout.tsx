@@ -8,20 +8,21 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { AppOpeningOverlay } from '@/components/app-opening-splash';
 import { PersistentTabBar } from '@/components/tab-bar';
 import { RoleProvider } from '@/contexts/role-context';
 import { AppThemeProvider, useTheme } from '@/contexts/theme-context';
 
 SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: 0, fade: false });
 
 const TAB_SCREEN_OPTIONS = {
   animation: 'fade' as const,
   animationDuration: 150,
 };
 
-function RootNavigator() {
-  const { isDark, palette, statusBarStyle } = useTheme();
+function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
+  const { isDark, palette, statusBarStyle, themeReady } = useTheme();
 
   const navTheme = useMemo(() => {
     const base = isDark ? DarkTheme : DefaultTheme;
@@ -43,29 +44,33 @@ function RootNavigator() {
       <RoleProvider>
         <StatusBar style={statusBarStyle} />
         <View style={[styles.root, { backgroundColor: palette.bgPage }]}>
-          <View style={styles.stackWrap}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: palette.bgPage },
-              }}>
-              <Stack.Screen name="index" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="dispatch/my-dispatches" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="gate/index" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="gate/shipments" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="receiving/index" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="receiving/incoming" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="receiving/shipments" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="manager/index" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="manager/shipments" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="manager/alerts" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="alerts" options={TAB_SCREEN_OPTIONS} />
-              <Stack.Screen name="profile" options={TAB_SCREEN_OPTIONS} />
-            </Stack>
-          </View>
-          <PersistentTabBar />
+          {themeReady ? (
+            <>
+              <View style={styles.stackWrap}>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: palette.bgPage },
+                  }}>
+                  <Stack.Screen name="index" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="dispatch/my-dispatches" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="gate/index" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="gate/shipments" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="receiving/index" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="receiving/incoming" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="receiving/shipments" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="manager/index" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="manager/shipments" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="manager/alerts" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="alerts" options={TAB_SCREEN_OPTIONS} />
+                  <Stack.Screen name="profile" options={TAB_SCREEN_OPTIONS} />
+                </Stack>
+              </View>
+              <PersistentTabBar />
+            </>
+          ) : null}
         </View>
-        <AnimatedSplashOverlay />
+        <AppOpeningOverlay ready={fontsReady && themeReady} />
       </RoleProvider>
     </ThemeProvider>
   );
@@ -87,12 +92,14 @@ export default function RootLayout() {
     }
   }, []);
 
+  const fontsReady = fontsLoaded || Boolean(fontError);
+
   // Splash stays up on native until fonts finish loading; keep SSR tree hydrated on web.
-  if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
+  if (Platform.OS !== 'web' && !fontsReady) return null;
 
   return (
     <AppThemeProvider>
-      <RootNavigator />
+      <RootNavigator fontsReady={fontsReady} />
     </AppThemeProvider>
   );
 }

@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,28 +12,39 @@ import {
   MANAGER_KPI_ROW_2,
   NEEDS_ATTENTION,
 } from '@/data/manager-data';
+import { useAccountPreferences } from '@/hooks/use-account-preferences';
 
 export default function ManagerHomeScreen() {
   const styles = useThemedStyles(createStyles);
+  const { profile, branchShortName, refreshProfile } = useAccountPreferences('manager');
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshProfile();
+    }, [refreshProfile]),
+  );
+
+  const firstName = profile.fullName.split(' ')[0] || 'Dilani';
+
   return (
     <View style={styles.page}>
       <SafeAreaView edges={['top']} style={styles.page}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.greeting}>
             <View style={styles.greetingText}>
-              <Text style={styles.eyebrow} numberOfLines={1}>
-                Logistics Manager · All branches
+              <Text style={styles.eyebrow}>
+                Logistics Manager · {branchShortName}
               </Text>
               <Text style={styles.heading} numberOfLines={1}>
-                Good morning, Dilani
+                Good morning, {firstName}
               </Text>
             </View>
             <Pressable
               onPress={() => router.replace('/profile')}
               accessibilityRole="button"
-              accessibilityLabel="Open Dilani Perera profile"
+              accessibilityLabel={`Open ${profile.fullName} profile`}
               style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
-              <Text style={styles.avatarText}>DP</Text>
+              <Text style={styles.avatarText}>{profile.initials}</Text>
             </Pressable>
           </View>
 
@@ -61,7 +73,7 @@ export default function ManagerHomeScreen() {
                   <Text style={styles.kpiValue} numberOfLines={1}>
                     {card.value}
                   </Text>
-                  <Text style={styles.kpiSubtext} numberOfLines={1}>
+                  <Text style={styles.kpiSubtext}>
                     {card.subtext}
                   </Text>
                 </Pressable>
@@ -90,9 +102,7 @@ export default function ManagerHomeScreen() {
                     numberOfLines={1}>
                     {card.value}
                   </Text>
-                  <Text
-                    style={[styles.kpiSubtext, card.danger && styles.dangerText]}
-                    numberOfLines={1}>
+                  <Text style={[styles.kpiSubtext, card.danger && styles.dangerText]}>
                     {card.subtext}
                   </Text>
                 </Pressable>

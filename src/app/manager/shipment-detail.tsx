@@ -13,7 +13,7 @@ import { findManagedShipment } from '@/data/manager-data';
 
 export default function ShipmentDetailScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const shipment = findManagedShipment(id);
@@ -54,7 +54,7 @@ export default function ShipmentDetailScreen() {
           showsVerticalScrollIndicator={false}>
           <View style={styles.routeCard}>
             <View style={styles.routeTop}>
-              <Text style={styles.routeTitle} numberOfLines={1}>
+              <Text style={styles.routeTitle}>
                 {shipment.routeShort}
               </Text>
               <StatusChip label={shipment.statusLabel} status={shipment.status} dot />
@@ -96,12 +96,10 @@ export default function ShipmentDetailScreen() {
                     {!isLast && <View style={styles.timelineLine} />}
                   </View>
                   <View style={styles.timelineText}>
-                    <Text
-                      style={[styles.timelineTitle, isPending && styles.timelineTitleMuted]}
-                      numberOfLines={1}>
+                    <Text style={[styles.timelineTitle, isPending && styles.timelineTitleMuted]}>
                       {step.title}
                     </Text>
-                    <Text style={styles.timelineSubtitle} numberOfLines={1}>
+                    <Text style={styles.timelineSubtitle}>
                       {step.subtitle}
                     </Text>
                   </View>
@@ -126,7 +124,7 @@ export default function ShipmentDetailScreen() {
               <Image
                 source={require('@/assets/images/manager/person-button.svg')}
                 style={styles.callIcon}
-                tintColor={isDark ? palette.textPrimary : undefined}
+                tintColor={palette.textPrimary}
               />
             }
             onPress={handleCallDriver}
@@ -172,7 +170,7 @@ function LoadRow({
   return (
     <View style={[styles.loadRow, !last && styles.loadRowBorder]}>
       <Text style={styles.loadLabel}>{label}</Text>
-      <Text style={[styles.loadValue, mono && styles.loadValueMono]} numberOfLines={1}>
+      <Text style={[styles.loadValue, mono && styles.loadValueMono]}>
         {value}
       </Text>
     </View>
@@ -209,8 +207,10 @@ const createStyles = (Palette: AppPalette) => ({
   },
   routeTitle: {
     flex: 1,
+    flexShrink: 1,
     fontFamily: FontFamily.bodySemiBold,
-    fontSize: 17,
+    fontSize: 16,
+    lineHeight: 21,
     color: Palette.textPrimary,
   },
   progressTrack: {
@@ -295,7 +295,8 @@ const createStyles = (Palette: AppPalette) => ({
     paddingVertical: 4,
   },
   loadRow: {
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 8,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
@@ -311,6 +312,9 @@ const createStyles = (Palette: AppPalette) => ({
     color: Palette.textMuted,
   },
   loadValue: {
+    flex: 1,
+    flexShrink: 1,
+    textAlign: 'right' as const,
     fontFamily: FontFamily.body,
     fontSize: 14,
     color: Palette.textPrimary,

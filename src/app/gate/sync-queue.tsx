@@ -208,5 +208,5 @@ const createStyles = (Palette: AppPalette, isDark: boolean) => ({
     color: Palette.textInverseMuted,
   },
   rows: { gap: 10, paddingTop: 4 },
-  muted: { opacity: 0.86 },
+  muted: {},
 });

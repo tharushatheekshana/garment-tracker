@@ -14,6 +14,8 @@ export type NotificationTransport = Record<
 >;
 
 function isDryRunAllowed() {
+  // An explicit opt-in keeps demos/pilots working in production before SMS/email providers exist.
+  if (process.env.GATE_NOTIFICATION_DRY_RUN === 'true') return true;
   return (
     process.env.NODE_ENV !== 'production' && process.env.GATE_NOTIFICATION_DRY_RUN !== 'false'
   );

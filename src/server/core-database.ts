@@ -23,6 +23,7 @@ import type {
 } from '../types/backend';
 import type { ShipmentStatus } from '../types/gate';
 import { GateError, getGateDatabase, shouldSeedSampleData } from './gate-database';
+import { runInTransaction } from './sql-transaction';
 
 export const CORE_SCHEMA_VERSION = 1;
 
@@ -348,8 +349,7 @@ export class CoreDatabase {
     const now = new Date().toISOString();
     const defaultHash = hashPassword(DEFAULT_DEV_PASSWORD);
 
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    runInTransaction(this.db, () => {
       const insertBranch = this.db.prepare(
         'INSERT OR IGNORE INTO branches (id, code, name, short_name, gate_name, default_transit_minutes, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
       );
@@ -419,11 +419,7 @@ export class CoreDatabase {
       ] as const;
       for (const d of drivers) insertDriver.run(d[0], d[1], d[2], d[3]);
 
-      this.db.exec('COMMIT');
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    });
   }
 
   /**
@@ -438,8 +434,7 @@ export class CoreDatabase {
     if (existingShipment) return;
 
     const now = new Date().toISOString();
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    runInTransaction(this.db, () => {
       const insertShipment = this.db.prepare(`
         INSERT OR IGNORE INTO shipment_records (
           id, origin_branch_id, destination_branch_id, style_id, vehicle_id, driver_id, created_by,
@@ -505,11 +500,7 @@ export class CoreDatabase {
       this.db
         .prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('core-demo-seed-v1', ?)")
         .run(now);
-      this.db.exec('COMMIT');
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    });
   }
 
   listBranches(): BranchRecord[] {
@@ -585,8 +576,7 @@ export class CoreDatabase {
     const expiresAt = new Date(Date.now() + sessionTtlMs()).toISOString();
     const deviceLabel = input.deviceLabel?.trim().slice(0, 80) || 'Mobile App';
 
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    runInTransaction(this.db, () => {
       if (branchId !== found.branchId) {
         this.db
           .prepare('UPDATE users SET branch_id = ?, updated_at = ? WHERE id = ?')
@@ -598,11 +588,7 @@ export class CoreDatabase {
           VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
         `)
         .run(sessionId, tokenHash, found.id, branchId, deviceLabel, nowIso, expiresAt);
-      this.db.exec('COMMIT');
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    });
 
     const user = this.getUserById(found.id)!;
     const session: AuthSession = {
@@ -662,8 +648,7 @@ export class CoreDatabase {
     const nowIso = new Date().toISOString();
     const newHash = hashPassword(input.newPassword);
 
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    return runInTransaction(this.db, () => {
       this.db
         .prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
         .run(newHash, nowIso, auth.user.id);
@@ -685,15 +670,11 @@ export class CoreDatabase {
         createdAt: nowIso,
       });
 
-      this.db.exec('COMMIT');
       return {
         updated: true,
         revokedOtherSessions: Number(result.changes ?? 0),
       };
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    });
   }
 
   requestPasswordReset(input: {
@@ -720,8 +701,7 @@ export class CoreDatabase {
 
     const user = this.getUserByEmployeeId(employeeId);
 
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    runInTransaction(this.db, () => {
       // Expire previous pending reset requests for the same employee ID.
       this.db
         .prepare("UPDATE password_reset_requests SET status = 'expired' WHERE UPPER(employee_id) = ? AND status = 'pending'")
@@ -748,11 +728,7 @@ export class CoreDatabase {
         createdAt: nowIso,
       });
 
-      this.db.exec('COMMIT');
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    });
 
     const response: ForgotPasswordResponse = {
       requestId,
@@ -814,8 +790,7 @@ export class CoreDatabase {
 
     const newHash = hashPassword(input.newPassword);
 
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    return runInTransaction(this.db, () => {
       this.db
         .prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
         .run(newHash, nowIso, found.id);
@@ -839,15 +814,11 @@ export class CoreDatabase {
         createdAt: nowIso,
       });
 
-      this.db.exec('COMMIT');
       return {
         reset: true,
         revokedSessions: Number(revoked.changes ?? 0),
       };
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    });
   }
 
   getProfile(userId: string): ProfileResponse {
