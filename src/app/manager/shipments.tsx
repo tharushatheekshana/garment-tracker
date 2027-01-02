@@ -39,7 +39,7 @@ function matchesQuery(query: string, fields: readonly string[]): boolean {
 }
 
 export default function ManagerShipmentsScreen() {
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [filter, setFilter] = useState<ManagerShipmentFilter>('all');
   const [branch, setBranch] = useState<PickerOption>(BRANCH_FILTER_OPTIONS[0]);
@@ -95,7 +95,7 @@ export default function ManagerShipmentsScreen() {
             <Text accessibilityRole="header" style={styles.title}>
               Shipments
             </Text>
-            <Text style={styles.subtitle} numberOfLines={1}>
+            <Text style={styles.subtitle}>
               {branch.id === 'all' ? 'All 4 branches' : branch.label} · 23 active today
             </Text>
           </View>
@@ -112,7 +112,7 @@ export default function ManagerShipmentsScreen() {
             <Image
               source={require('@/assets/images/gate/search.svg')}
               style={styles.headerIcon}
-              tintColor={isDark ? palette.textPrimary : undefined}
+              tintColor={palette.textPrimary}
             />
           </Pressable>
 
@@ -128,7 +128,7 @@ export default function ManagerShipmentsScreen() {
             <Image
               source={require('@/assets/images/manager/filter.svg')}
               style={styles.headerIcon}
-              tintColor={isDark && branch.id === 'all' ? palette.textPrimary : undefined}
+              tintColor={branch.id === 'all' ? palette.textPrimary : palette.textOnAccent}
             />
           </Pressable>
         </View>

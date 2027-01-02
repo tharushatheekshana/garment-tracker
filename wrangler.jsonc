@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "trendypass-api",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // The backend imports `node:sqlite`; on Workers it is served by a Durable Object SQLite adapter.
+  "alias": {
+    "node:sqlite": "./worker/sqlite-shim.ts"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "TRENDYPASS", "class_name": "TrendyPassBackend" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TrendyPassBackend"] }],
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "NODE_ENV": "production",
+    "GATE_DATABASE_PATH": ":memory:",
+    "GATE_SEED_SAMPLE_DATA": "true",
+    "GATE_NOTIFICATION_DRY_RUN": "true"
+  },
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}

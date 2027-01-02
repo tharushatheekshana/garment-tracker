@@ -23,6 +23,7 @@ import type {
   ShipmentStatus,
 } from '../types/gate';
 import { gateDay, matchesShipment } from '../utils/gate-format';
+import { runInTransaction } from './sql-transaction';
 
 function normalizeVehicle(value: string) {
   return value.replace(/\s/g, '').toUpperCase();
@@ -372,8 +373,7 @@ export class GateDatabase {
     this.db.prepare('INSERT INTO shipments VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data').run(shipment.id, JSON.stringify(shipment), position);
   }
   private seed() {
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    runInTransaction(this.db, () => {
       shipmentSamples.shipments.forEach((item, index) => this.putShipment(item, index));
       // The other 19 transfers make the daily totals real aggregate queries.
       for (let i = 0; i < 19; i++) this.putShipment({
@@ -382,8 +382,7 @@ export class GateDatabase {
         subtitle: `Biyagama → Katunayake · ${i < 4 ? '1,500 pcs' : '1,500/1,500'}`,
       }, i + 4);
       this.db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('gate-demo-seed-v1', ?)").run(new Date().toISOString());
-      this.db.exec('COMMIT');
-    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+    });
   }
   shipments(query = ''): ShipmentList {
     const all = this.listAllShipments();
@@ -490,8 +489,7 @@ export class GateDatabase {
     const auditId = `audit_${Date.now().toString(36)}_${randomBytes(5).toString('hex')}`;
     const createdAt = new Date().toISOString();
 
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    return runInTransaction(this.db, () => {
       const shipment = this.loadShipmentById(transferId);
       const found = Boolean(shipment);
       const audit: ManualLookupAuditEntry = {
@@ -526,7 +524,6 @@ export class GateDatabase {
         audit,
         createdAt,
       );
-      this.db.exec('COMMIT');
       return {
         transferId,
         found,
@@ -534,10 +531,7 @@ export class GateDatabase {
         passToken: shipment && shipment.status !== 'voided' ? this.signPass(transferId) : undefined,
         audit,
       };
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    });
   }
   manualLookupAudits(limit = 50): ManualLookupAuditEntry[] {
     const safeLimit = Math.max(1, Math.min(200, Math.floor(limit)));
@@ -589,12 +583,10 @@ export class GateDatabase {
         ]),
       )
       .digest('hex');
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    return runInTransaction(this.db, () => {
       const existing = this.db.prepare('SELECT fingerprint, result FROM scans WHERE id = ?').get(input.id);
       if (existing) {
         if (existing.fingerprint !== fingerprint) throw new GateError('This scan ID was already used for different scan data.', 409);
-        this.db.exec('COMMIT');
         return JSON.parse(String(existing.result));
       }
       const transferId = this.verify(input.token);
@@ -703,9 +695,8 @@ export class GateDatabase {
         result,
         now,
       );
-      this.db.exec('COMMIT');
       return result;
-    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+    });
   }
   notifications(filter?: {
     status?: NotificationStatus;
@@ -732,8 +723,7 @@ export class GateDatabase {
   }
   claimDueNotifications(limit = 20, nowIso = new Date().toISOString()): NotificationRecord[] {
     const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    return runInTransaction(this.db, () => {
       const due = this.db
         .prepare(
           `SELECT * FROM notifications
@@ -753,12 +743,8 @@ export class GateDatabase {
         item.status = 'processing';
         item.attempts += 1;
       }
-      this.db.exec('COMMIT');
       return due;
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
+    });
   }
   markNotificationDelivered(
     id: string,

@@ -14,7 +14,7 @@ const SIZES = ['XS', 'S', 'M', 'L', 'XL'] as const;
 
 export default function DispatchDetailScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const transfer = findDispatchTransfer(id ?? 'TRF-2610-0421');
@@ -55,7 +55,7 @@ export default function DispatchDetailScreen() {
               <Image
                 source={require('@/assets/images/dispatch/arrow-right.svg')}
                 style={styles.routeArrow}
-                tintColor={isDark ? palette.textMuted : undefined}
+                tintColor={palette.textMuted}
               />
               <View style={styles.routeCol}>
                 <Text style={styles.caption}>TO</Text>
@@ -76,7 +76,7 @@ export default function DispatchDetailScreen() {
               </View>
               <View style={styles.specFlex}>
                 <Text style={styles.caption}>STYLE · COLOUR</Text>
-                <Text style={styles.specValue} numberOfLines={1}>
+                <Text style={styles.specValue}>
                   {transfer.styleNo} · {transfer.colour}
                 </Text>
               </View>
@@ -147,7 +147,7 @@ function DetailRow({
   return (
     <View style={[styles.kvRow, !last && styles.kvRowBorder]}>
       <Text style={styles.kvLabel}>{label}</Text>
-      <Text style={[styles.kvValue, mono && styles.kvMono]} numberOfLines={1}>
+      <Text style={[styles.kvValue, mono && styles.kvMono]}>
         {value}
       </Text>
     </View>
@@ -217,7 +217,7 @@ const createStyles = (Palette: AppPalette) => ({
   },
   specsRow: {
     flexDirection: 'row' as const,
-    gap: 18,
+    gap: 12,
   },
   specCompact: {
     gap: 2,
@@ -262,7 +262,8 @@ const createStyles = (Palette: AppPalette) => ({
     paddingVertical: 4,
   },
   kvRow: {
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 8,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,

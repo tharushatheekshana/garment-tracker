@@ -89,7 +89,7 @@ export function SelectField({
         accessibilityLabel={`${label}: ${value}`}
         style={({ pressed }) => [styles.inputBox, pressed && styles.pressed]}>
         {leading}
-        <Text style={styles.valueText} numberOfLines={1}>
+        <Text style={styles.valueText}>
           {value}
         </Text>
         {showTrailing && <Text style={styles.trailing}>{trailingText}</Text>}
@@ -110,7 +110,8 @@ const createStyles = (Palette: AppPalette) => ({
     color: Palette.textMuted,
   },
   inputBox: {
-    height: 56,
+    minHeight: 56,
+    paddingVertical: 10,
     backgroundColor: Palette.bgSurface,
     borderWidth: 2,
     borderColor: Palette.borderInput,

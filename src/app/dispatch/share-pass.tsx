@@ -142,7 +142,7 @@ export default function ShareDigitalPassScreen() {
           <View style={styles.section}>
             <FieldLabel>Signed pass URL</FieldLabel>
             <View style={styles.linkBox}>
-              <Text style={styles.linkText} numberOfLines={1}>
+              <Text style={styles.linkText}>
                 {transfer.signedUrl}
               </Text>
             </View>

@@ -29,13 +29,14 @@ function chipForShipment(item: Shipment): { status: ChipStatus; label: string } 
 export default function GateHomeScreen() {
   const styles = useThemedStyles(createStyles);
   const queueState = useGateQueue();
-  const { profile, branchShortName } = useAccountPreferences('gate');
+  const { profile, branchShortName, refreshProfile } = useAccountPreferences('gate');
   const [summary, setSummary] = useState<GateSummary | null>(null);
   const [liveShipments, setLiveShipments] = useState<Shipment[] | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      void refreshProfile();
       gateApi
         .summary()
         .then((data) => {
@@ -51,7 +52,7 @@ export default function GateHomeScreen() {
       return () => {
         active = false;
       };
-    }, []),
+    }, [refreshProfile]),
   );
 
   const firstName = profile.fullName.split(' ')[0] || 'Kasun';
@@ -93,7 +94,7 @@ export default function GateHomeScreen() {
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.greeting}>
             <View style={styles.greetingText}>
-              <Text style={styles.eyebrow} numberOfLines={1}>
+              <Text style={styles.eyebrow}>
                 Main Gate · {branchShortName}
               </Text>
               <Text style={styles.heading} numberOfLines={1}>
@@ -161,7 +162,7 @@ export default function GateHomeScreen() {
                   danger && styles.statDanger,
                   pressed && styles.pressed,
                 ]}>
-                <Text style={[styles.eyebrow, danger && styles.dangerText]} numberOfLines={1}>
+                <Text style={[styles.statLabel, danger && styles.dangerText]}>
                   {label}
                 </Text>
                 <Text style={[styles.statValue, danger && styles.dangerText]}>{value}</Text>
@@ -253,6 +254,13 @@ const createStyles = (Palette: AppPalette) => ({
     fontFamily: FontFamily.body,
     fontSize: 12,
     letterSpacing: 0.9,
+    textTransform: 'uppercase' as const,
+    color: Palette.textMuted,
+  },
+  statLabel: {
+    fontFamily: FontFamily.body,
+    fontSize: 11,
+    letterSpacing: 0.4,
     textTransform: 'uppercase' as const,
     color: Palette.textMuted,
   },

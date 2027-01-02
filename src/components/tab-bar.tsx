@@ -89,7 +89,7 @@ export function TabBar({
   onTabPress?: (tab: TabName) => void;
 }) {
   const { bottom } = useSafeAreaInsets();
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   const entries: readonly (TabItem | null)[] =
@@ -140,9 +140,7 @@ export function TabBar({
               <Image
                 source={iconSource}
                 style={styles.icon}
-                tintColor={
-                  isDark ? (isSelected ? palette.textPrimary : palette.textMuted) : undefined
-                }
+                tintColor={isSelected ? palette.textPrimary : palette.textMuted}
               />
               <Text style={[styles.label, isSelected && styles.labelActive]}>{tab.label}</Text>
             </Pressable>

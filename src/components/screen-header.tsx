@@ -19,7 +19,7 @@ export function ScreenHeader({
   subtitleMono = false,
   onBack,
 }: ScreenHeaderProps) {
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
@@ -32,7 +32,7 @@ export function ScreenHeader({
         <Image
           source={require('@/assets/images/dispatch/back.svg')}
           style={styles.backIcon}
-          tintColor={isDark ? palette.textPrimary : undefined}
+          tintColor={palette.textPrimary}
         />
       </Pressable>
       <View style={styles.headerText}>
@@ -44,8 +44,7 @@ export function ScreenHeader({
             styles.subheading,
             subtitleWeight === 'regular' && styles.subheadingRegular,
             subtitleMono && styles.subheadingMono,
-          ]}
-          numberOfLines={1}>
+          ]}>
           {subtitle}
         </Text>
       </View>

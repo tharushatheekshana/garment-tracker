@@ -64,7 +64,7 @@ export function OptionPickerModal({
                       <View style={[styles.swatch, { backgroundColor: option.swatchColor }]} />
                     </View>
                   )}
-                  <Text style={styles.optionLabel} numberOfLines={1}>
+                  <Text style={styles.optionLabel}>
                     {option.label}
                   </Text>
                   {selected && <View style={styles.selectedDot} />}

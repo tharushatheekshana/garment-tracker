@@ -31,6 +31,7 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
@@ -45,3 +46,7 @@ example
 # Local Gate Officer database and verification artifacts
 .data/
 .artifacts/
+
+# Cloudflare Workers / Wrangler local state & secrets
+.wrangler/
+.dev.vars

@@ -19,13 +19,18 @@ import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useRole } from '@/contexts/role-context';
 import { useTheme, useThemedStyles } from '@/contexts/theme-context';
 import { ROLE_PROFILES, SIGN_IN_BRANCH_OPTIONS } from '@/data/account';
-import { saveAccountState, useAccountPreferences } from '@/hooks/use-account-preferences';
+import {
+  refreshServerProfile,
+  saveAccountState,
+  setServerUser,
+  useAccountPreferences,
+} from '@/hooks/use-account-preferences';
 import { ApiClientError, authApi, branchesApi } from '@/services/api-client';
 
 export default function SignInScreen() {
   const { bottom } = useSafeAreaInsets();
   const { role, setRole } = useRole();
-  const { isDark, palette, statusBarStyle } = useTheme();
+  const { palette, statusBarStyle } = useTheme();
   const styles = useThemedStyles(createStyles);
   const {
     profile,
@@ -85,11 +90,13 @@ export default function SignInScreen() {
       const matchedBranch =
         branchOptions.find((item) => item.id === response.user.branchId) ?? branch;
       setRole(response.user.role);
+      setServerUser(response.user);
       updateSignIn(response.user.employeeId, matchedBranch, response.user.role);
       void saveAccountState({
         languageId: response.user.languageId,
         scanSoundEnabled: response.user.scanSoundEnabled,
       });
+      void refreshServerProfile();
       router.replace(ROLE_PROFILES[response.user.role].homeRoute);
     } catch (err) {
       if (err instanceof ApiClientError && !err.isNetworkError && err.status >= 400 && err.status < 500) {
@@ -122,8 +129,9 @@ export default function SignInScreen() {
             showsVerticalScrollIndicator={false}>
             <View style={styles.brandBox}>
               <Image
-                source={require('@/assets/images/account/brand-qr.svg')}
+                source={require('@/assets/images/account/brand-mark.svg')}
                 style={styles.brandIcon}
+                contentFit="contain"
               />
             </View>
 
@@ -187,7 +195,7 @@ export default function SignInScreen() {
                 <Image
                   source={require('@/assets/images/account/building.svg')}
                   style={styles.buildingIcon}
-                  tintColor={isDark ? palette.textMuted : undefined}
+                  tintColor={palette.textMuted}
                 />
               }
             />
@@ -228,7 +236,7 @@ export default function SignInScreen() {
                 <Image
                   source={require('@/assets/images/account/lock.svg')}
                   style={styles.lockIcon}
-                  tintColor={isDark ? palette.textMuted : undefined}
+                  tintColor={palette.textMuted}
                 />
                 <Text style={styles.securityText}>Secured with role-based access</Text>
               </View>
@@ -249,7 +257,7 @@ export default function SignInScreen() {
   );
 }
 
-const createStyles = (Palette: AppPalette) => ({
+const createStyles = (Palette: AppPalette, isDark: boolean) => ({
   page: {
     flex: 1,
     backgroundColor: Palette.bgPage,
@@ -265,16 +273,16 @@ const createStyles = (Palette: AppPalette) => ({
   brandBox: {
     width: 72,
     height: 72,
-    borderRadius: 20,
-    backgroundColor: Palette.bgAccent,
-    borderWidth: 2.4,
-    borderColor: Palette.borderStrong,
+    borderRadius: 18,
+    backgroundColor: isDark ? '#15161C' : '#101317',
+    borderWidth: 1.5,
+    borderColor: isDark ? Palette.borderDefault : '#101317',
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   brandIcon: {
-    width: 38,
-    height: 38,
+    width: 56,
+    height: 56,
   },
   headingWrap: {
     paddingTop: 24,

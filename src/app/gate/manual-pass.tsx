@@ -30,7 +30,7 @@ function formatTransferId(digits: string): string {
 export default function ManualPassIdScreen() {
   const { bottom } = useSafeAreaInsets();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { employeeId } = useAccountPreferences('gate');
   const [digits, setDigits] = useState('');
@@ -153,7 +153,7 @@ export default function ManualPassIdScreen() {
                         <Image
                           source={require('@/assets/images/gate/backspace.svg')}
                           style={styles.backspaceIcon}
-                          tintColor={isDark ? palette.textPrimary : undefined}
+                          tintColor={palette.textPrimary}
                         />
                       ) : (
                         <Text style={[styles.keyText, isClear && styles.keyClearText]}>{key}</Text>

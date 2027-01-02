@@ -20,7 +20,7 @@ type OutcomeType = 'resolved' | 'escalated' | null;
 
 export default function InvestigateDiscrepancyScreen() {
   const { bottom } = useSafeAreaInsets();
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const discrepancy = findDiscrepancyCase(id);
@@ -97,12 +97,10 @@ export default function InvestigateDiscrepancyScreen() {
                     {!isLast && <View style={styles.timelineLine} />}
                   </View>
                   <View style={styles.timelineText}>
-                    <Text
-                      style={[styles.timelineTitle, isDanger && styles.timelineTitleDanger]}
-                      numberOfLines={1}>
+                    <Text style={[styles.timelineTitle, isDanger && styles.timelineTitleDanger]}>
                       {step.title}
                     </Text>
-                    <Text style={styles.timelineSubtitle} numberOfLines={1}>
+                    <Text style={styles.timelineSubtitle}>
                       {step.subtitle}
                     </Text>
                   </View>
@@ -144,7 +142,7 @@ export default function InvestigateDiscrepancyScreen() {
               <Image
                 source={require('@/assets/images/dispatch/person.svg')}
                 style={styles.personIcon}
-                tintColor={isDark ? palette.textMuted : undefined}
+                tintColor={palette.textMuted}
               />
             }
           />

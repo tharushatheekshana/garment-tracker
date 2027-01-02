@@ -179,7 +179,7 @@ export default function ExitCheckScreen() {
               <Image
                 source={require('@/assets/images/gate/check-white.svg')}
                 style={styles.validIcon}
-                tintColor={isDark ? palette.textOnAccent : undefined}
+                tintColor={isDark ? palette.textOnAccent : '#FFFFFF'}
               />
             </View>
             <View style={styles.validText}>
@@ -201,7 +201,7 @@ export default function ExitCheckScreen() {
               <Image
                 source={require('@/assets/images/gate/arrow-right.svg')}
                 style={styles.routeArrow}
-                tintColor={isDark ? palette.textMuted : undefined}
+                tintColor={palette.textMuted}
               />
               <Text style={styles.routePlace}>{destinationShort}</Text>
             </View>
@@ -278,7 +278,7 @@ export default function ExitCheckScreen() {
             <Image
               source={require('@/assets/images/gate/clock.svg')}
               style={styles.clockIcon}
-              tintColor={isDark ? palette.textMuted : undefined}
+              tintColor={palette.textMuted}
             />
             <Text style={styles.stampText}>Departure time stamped on confirm</Text>
           </View>

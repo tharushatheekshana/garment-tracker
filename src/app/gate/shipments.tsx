@@ -17,7 +17,7 @@ let cachedShipments: ShipmentList | null = null;
 
 export default function ShipmentsScreen() {
   const { preview } = useLocalSearchParams<{ preview?: string }>();
-  const { isDark, palette } = useTheme();
+  const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const gateStyles = useGateStyles();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -85,7 +85,7 @@ export default function ShipmentsScreen() {
           <Image
             source={require('@/assets/images/gate/search.svg')}
             style={{ width: 22, height: 22 }}
-            tintColor={isDark ? palette.textPrimary : undefined}
+            tintColor={palette.textPrimary}
           />
         </Pressable>
       </View>
