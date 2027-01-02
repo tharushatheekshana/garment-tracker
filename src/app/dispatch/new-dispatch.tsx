@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -17,6 +17,7 @@ import { FieldLabel, SelectField, TextInputField } from '@/components/form-field
 import { OptionPickerModal, type PickerOption } from '@/components/option-picker-modal';
 import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useTheme, useThemedStyles } from '@/contexts/theme-context';
+import { dispatchApi } from '@/services/dispatch-api';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'] as const;
 type GarmentSize = (typeof SIZES)[number];
@@ -49,6 +50,9 @@ export default function NewDispatchScreen() {
   const { bottom } = useSafeAreaInsets();
   const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const [destinationOptions, setDestinationOptions] =
+    useState<readonly PickerOption[]>(DESTINATION_OPTIONS);
+  const [driverOptions, setDriverOptions] = useState<readonly PickerOption[]>(DRIVER_OPTIONS);
   const [destination, setDestination] = useState<PickerOption>(DESTINATION_OPTIONS[0]);
   const [styleNo, setStyleNo] = useState('ST-7781');
   const [colour, setColour] = useState(COLOUR_OPTIONS[0]);
@@ -65,6 +69,27 @@ export default function NewDispatchScreen() {
   const [driver, setDriver] = useState<PickerOption>(DRIVER_OPTIONS[0]);
   const [activePicker, setActivePicker] = useState<ActivePicker>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    dispatchApi
+      .masterData()
+      .then((data) => {
+        if (!active) return;
+        const branches = data.branches
+          .filter((b) => b.id !== 'sewing-biyagama')
+          .map((b) => ({ id: b.id, label: b.name }));
+        if (branches.length > 0) setDestinationOptions(branches);
+        const drivers = data.drivers.map((d) => ({ id: d.id, label: `${d.name} · ${d.phone}` }));
+        if (drivers.length > 0) setDriverOptions(drivers);
+      })
+      .catch(() => {
+        // Keep seeded fallback options when offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const sizeInputRefs = useRef<Partial<Record<GarmentSize, ComponentRef<typeof TextInput> | null>>>({});
 
@@ -84,7 +109,7 @@ export default function NewDispatchScreen() {
     setValidationError(null);
   };
 
-  const handleGenerateGatePass = () => {
+  const handleGenerateGatePass = async () => {
     if (!styleNo.trim()) {
       setValidationError('Enter a style number to generate a gate pass.');
       return;
@@ -98,17 +123,40 @@ export default function NewDispatchScreen() {
       return;
     }
     setValidationError(null);
+    const [driverName, driverPhone] = driver.label.split(' · ');
+    let createdId = 'TRF-2610-0418';
+    try {
+      const res = await dispatchApi.createDispatch({
+        destination: destination.label,
+        styleNo: styleNo.trim(),
+        colour: colour.label,
+        sizes: {
+          XS: parseInt(sizes.XS, 10) || 0,
+          S: parseInt(sizes.S, 10) || 0,
+          M: parseInt(sizes.M, 10) || 0,
+          L: parseInt(sizes.L, 10) || 0,
+          XL: parseInt(sizes.XL, 10) || 0,
+        },
+        bundles: parseInt(bundles, 10) || 1,
+        vehicleReg: vehicleReg.trim(),
+        driverName: driverName ?? driver.label,
+        driverPhone,
+      });
+      createdId = res.dispatch.id;
+    } catch {
+      // Offline fallback: navigate with local pass details.
+    }
     router.push({
       pathname: '/dispatch/gate-pass',
       params: {
-        id: 'TRF-2610-0418',
+        id: createdId,
         destination: destination.label,
         style: styleNo.trim(),
         colour: colour.label,
         pieces: String(totalPieces),
         bundles: bundles || '0',
         vehicle: vehicleReg.trim(),
-        driver: driver.label.split(' · ')[0] ?? driver.label,
+        driver: driverName ?? driver.label,
       },
     });
   };
@@ -270,7 +318,7 @@ export default function NewDispatchScreen() {
       <OptionPickerModal
         visible={activePicker === 'destination'}
         title="Destination branch"
-        options={DESTINATION_OPTIONS}
+        options={destinationOptions}
         selectedId={destination.id}
         onSelect={setDestination}
         onClose={() => setActivePicker(null)}
@@ -291,7 +339,7 @@ export default function NewDispatchScreen() {
       <OptionPickerModal
         visible={activePicker === 'driver'}
         title="Assign driver"
-        options={DRIVER_OPTIONS}
+        options={driverOptions}
         selectedId={driver.id}
         onSelect={setDriver}
         onClose={() => setActivePicker(null)}

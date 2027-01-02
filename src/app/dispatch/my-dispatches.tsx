@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ShipmentRowCard } from '@/components/shipment-row-card';
 import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useTheme, useThemedStyles } from '@/contexts/theme-context';
-import { DISPATCH_TRANSFERS } from '@/data/dispatch-transfers';
+import { DISPATCH_TRANSFERS, type DispatchTransfer } from '@/data/dispatch-transfers';
+import { dispatchApi } from '@/services/dispatch-api';
 
 type FilterKey = 'all' | 'at_gate' | 'flagged';
 
@@ -21,10 +22,28 @@ export default function MyDispatchesScreen() {
   const styles = useThemedStyles(createStyles);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [query, setQuery] = useState('');
+  const [items, setItems] = useState<readonly DispatchTransfer[]>(DISPATCH_TRANSFERS);
+
+  useEffect(() => {
+    let active = true;
+    dispatchApi
+      .listDispatches()
+      .then((res) => {
+        if (active && res.dispatches.length > 0) {
+          setItems(res.dispatches as unknown as readonly DispatchTransfer[]);
+        }
+      })
+      .catch(() => {
+        // Keep seeded fallback when offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return DISPATCH_TRANSFERS.filter((item) => {
+    return items.filter((item) => {
       if (filter !== 'all' && item.filterBucket !== filter) return false;
       if (!q) return true;
       return (
@@ -33,7 +52,7 @@ export default function MyDispatchesScreen() {
         item.destination.toLowerCase().includes(q)
       );
     });
-  }, [filter, query]);
+  }, [filter, query, items]);
 
   return (
     <View style={styles.page}>

@@ -11,6 +11,7 @@ import { StatusChip } from '@/components/status-chip';
 import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useThemedStyles } from '@/contexts/theme-context';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
+import { dispatchApi } from '@/services/dispatch-api';
 
 const COPY_OPTIONS = [
   { count: 1, sub: 'Vehicle only' },
@@ -152,11 +153,19 @@ export default function PrintThermalPassScreen() {
           <ActionButton
             variant="accent"
             label={`Print ${copies} ${copies === 1 ? 'copy' : 'copies'}`}
-            onPress={() =>
+            onPress={async () => {
+              try {
+                await dispatchApi.printDispatch(transfer.id, {
+                  copies,
+                  printerName: printer.name,
+                });
+              } catch {
+                // Offline fallback still shows local confirmation.
+              }
               setPrintedBanner(
                 `Sent ${copies} ${copies === 1 ? 'copy' : 'copies'} of ${transfer.id} to ${printer.name}.`,
-              )
-            }
+              );
+            }}
           />
           <ActionButton
             variant="outline"

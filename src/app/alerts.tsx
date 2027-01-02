@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,40 +7,66 @@ import { ActionButton } from '@/components/action-button';
 import { StatusChip } from '@/components/status-chip';
 import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useTheme, useThemedStyles } from '@/contexts/theme-context';
-import {
-  OFFICER_ALERTS,
-  type OfficerAlert,
-  type OfficerAlertFilter,
-} from '@/data/officer-alerts';
+import { OFFICER_ALERTS } from '@/data/officer-alerts';
+import { dispatchApi } from '@/services/dispatch-api';
+import type { OfficerAlertFilter, OfficerAlertRecord } from '@/types/dispatch';
+
+const INITIAL_ALERTS: OfficerAlertRecord[] = OFFICER_ALERTS.map((a) => ({
+  ...a,
+  transferId: a.id,
+  createdAt: '',
+  readAt: a.unread ? null : '',
+}));
 
 export default function OfficerAlertsScreen() {
   const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [filter, setFilter] = useState<OfficerAlertFilter>('all');
-  const [readIds, setReadIds] = useState<Record<string, boolean>>({});
-  const [callTarget, setCallTarget] = useState<OfficerAlert | null>(null);
+  const [alerts, setAlerts] = useState<OfficerAlertRecord[]>(INITIAL_ALERTS);
+  const [callTarget, setCallTarget] = useState<OfficerAlertRecord | null>(null);
 
-  const isUnread = (alert: OfficerAlert) => alert.unread && !readIds[alert.id];
-  const unreadCount = OFFICER_ALERTS.filter(isUnread).length;
+  useEffect(() => {
+    let active = true;
+    dispatchApi
+      .listAlerts('all')
+      .then((res) => {
+        if (active && res.alerts.length > 0) setAlerts(res.alerts);
+      })
+      .catch(() => {
+        // Keep seeded fallback when offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const unreadCount = alerts.filter((a) => a.unread).length;
 
   const filterTabs: readonly { id: OfficerAlertFilter; label: string }[] = [
-    { id: 'all', label: `All · ${OFFICER_ALERTS.length}` },
+    { id: 'all', label: `All · ${alerts.length}` },
     { id: 'unread', label: `Unread · ${unreadCount}` },
     { id: 'synced', label: 'Synced' },
   ];
 
-  const visibleAlerts = OFFICER_ALERTS.filter((alert) => {
-    if (filter === 'unread') return isUnread(alert);
+  const visibleAlerts = alerts.filter((alert) => {
+    if (filter === 'unread') return alert.unread;
     if (filter === 'synced') return alert.synced;
     return true;
   });
 
-  const handleOpenAlert = (alert: OfficerAlert) => {
-    setReadIds((prev) => ({ ...prev, [alert.id]: true }));
-    router.push({ pathname: '/dispatch/detail', params: { id: alert.id } });
+  const handleOpenAlert = (alert: OfficerAlertRecord) => {
+    if (alert.unread) {
+      setAlerts((prev) =>
+        prev.map((a) => (a.id === alert.id ? { ...a, unread: false, readAt: new Date().toISOString() } : a)),
+      );
+      dispatchApi.markAlertRead(alert.id).catch(() => {
+        // Optimistic read state already applied.
+      });
+    }
+    router.push({ pathname: '/dispatch/detail', params: { id: alert.transferId } });
   };
 
-  const handleCallSupervisor = async (alert: OfficerAlert) => {
+  const handleCallSupervisor = async (alert: OfficerAlertRecord) => {
     if (Platform.OS !== 'web') {
       const tel = `tel:${alert.supervisorPhone.replace(/\s+/g, '')}`;
       try {
