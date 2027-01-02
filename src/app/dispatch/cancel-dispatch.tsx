@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useThemedStyles } from '@/contexts/theme-context';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
+import { dispatchApi } from '@/services/dispatch-api';
 
 const REASONS = [
   'Wrong piece count or size breakdown',
@@ -105,7 +106,17 @@ export default function CancelDispatchScreen() {
           <ActionButton
             variant="danger"
             label="Confirm void pass"
-            onPress={() => router.replace('/dispatch/my-dispatches')}
+            onPress={async () => {
+              try {
+                await dispatchApi.cancelDispatch(transfer.id, {
+                  reason: selectedReason,
+                  note: note.trim() || undefined,
+                });
+              } catch {
+                // Proceed even if backend is offline.
+              }
+              router.replace('/dispatch/my-dispatches');
+            }}
           />
           <ActionButton variant="outline" label="Keep active pass" onPress={handleBack} />
         </View>

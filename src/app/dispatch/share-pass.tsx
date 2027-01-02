@@ -10,6 +10,7 @@ import { type ChipStatus, StatusChip } from '@/components/status-chip';
 import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useThemedStyles } from '@/contexts/theme-context';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
+import { dispatchApi } from '@/services/dispatch-api';
 
 type ChannelId = 'whatsapp' | 'sms' | 'in_app';
 
@@ -63,6 +64,15 @@ export default function ShareDigitalPassScreen() {
   const handleSend = async () => {
     const channelLabel =
       selected === 'whatsapp' ? 'WhatsApp' : selected === 'sms' ? 'SMS' : 'TrendyPass In-App';
+    const recipient =
+      selected === 'in_app'
+        ? `${transfer.destinationShort} Gate`
+        : `${transfer.driverName} (${transfer.driverPhone})`;
+    try {
+      await dispatchApi.notifyDispatch(transfer.id, { channel: selected, recipient });
+    } catch {
+      // Offline fallback: proceed to native share sheet.
+    }
     try {
       await Share.share({
         message: `TrendyPass Master QR (${transfer.id}) · ${transfer.origin} to ${transfer.destinationShort} · ${transfer.pieces.toLocaleString('en-US')} pcs · https://${transfer.signedUrl}`,
@@ -70,7 +80,7 @@ export default function ShareDigitalPassScreen() {
     } catch {
       // Ignore user-cancelled native share sheet.
     }
-    setFeedback(`Digital pass prepared for ${channelLabel}.`);
+    setFeedback(`Digital pass sent via ${channelLabel}.`);
   };
 
   const primaryLabel =

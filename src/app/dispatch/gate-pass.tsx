@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +9,8 @@ import { StatusChip } from '@/components/status-chip';
 import { type AppPalette, FontFamily } from '@/constants/theme';
 import { useThemedStyles } from '@/contexts/theme-context';
 import { findDispatchTransfer } from '@/data/dispatch-transfers';
+import { dispatchApi } from '@/services/dispatch-api';
+import type { PassDetailResponse } from '@/types/dispatch';
 
 export default function MasterQrGatePassScreen() {
   const { bottom } = useSafeAreaInsets();
@@ -24,13 +27,49 @@ export default function MasterQrGatePassScreen() {
   }>();
 
   const base = findDispatchTransfer(params.id);
-  const destination = (Array.isArray(params.destination) ? params.destination[0] : params.destination) || base.destinationShort;
-  const styleNo = (Array.isArray(params.style) ? params.style[0] : params.style) || base.styleNo;
-  const colour = (Array.isArray(params.colour) ? params.colour[0] : params.colour) || base.colour;
-  const pieces = Number(Array.isArray(params.pieces) ? params.pieces[0] : params.pieces) || base.pieces;
-  const bundles = Number(Array.isArray(params.bundles) ? params.bundles[0] : params.bundles) || base.bundles;
-  const vehicle = (Array.isArray(params.vehicle) ? params.vehicle[0] : params.vehicle) || base.vehicleReg;
-  const driver = (Array.isArray(params.driver) ? params.driver[0] : params.driver) || base.driverName;
+  const [livePass, setLivePass] = useState<PassDetailResponse | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    dispatchApi
+      .getPass(base.id)
+      .then((res) => {
+        if (active) setLivePass(res);
+      })
+      .catch(() => {
+        // Keep local fallback when offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, [base.id]);
+
+  const live = livePass?.dispatch;
+  const destination =
+    (Array.isArray(params.destination) ? params.destination[0] : params.destination) ||
+    live?.destinationShort ||
+    base.destinationShort;
+  const styleNo =
+    (Array.isArray(params.style) ? params.style[0] : params.style) || live?.styleNo || base.styleNo;
+  const colour =
+    (Array.isArray(params.colour) ? params.colour[0] : params.colour) || live?.colour || base.colour;
+  const pieces =
+    Number(Array.isArray(params.pieces) ? params.pieces[0] : params.pieces) ||
+    live?.pieces ||
+    base.pieces;
+  const bundles =
+    Number(Array.isArray(params.bundles) ? params.bundles[0] : params.bundles) ||
+    live?.bundles ||
+    base.bundles;
+  const vehicle =
+    (Array.isArray(params.vehicle) ? params.vehicle[0] : params.vehicle) ||
+    live?.vehicleReg ||
+    base.vehicleReg;
+  const driver =
+    (Array.isArray(params.driver) ? params.driver[0] : params.driver) ||
+    live?.driverName ||
+    base.driverName;
+  const signedHash = livePass?.signedHash || base.signedHash;
 
   const handleClose = () => {
     router.replace('/');
@@ -78,7 +117,7 @@ export default function MasterQrGatePassScreen() {
               <Text style={styles.passId}>{base.id}</Text>
               <View style={styles.signedRow}>
                 <View style={styles.signedDot} />
-                <Text style={styles.signedText}>Signed · {base.signedHash}</Text>
+                <Text style={styles.signedText}>Signed · {signedHash}</Text>
               </View>
             </View>
 
